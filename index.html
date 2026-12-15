@@ -10,51 +10,38 @@
 @media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#eef1f5;--mute:#93a0b2;--line:#2b3441;--acc:#7da0ff;--onacc:#0b1220;--hr:#ff5b6e}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(56px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+body{background:var(--bg);color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
 header{display:flex;justify-content:space-between;align-items:center;padding:10px 10px 2px;max-width:560px;margin:0 auto}
 h1{font-size:22px;font-weight:900;letter-spacing:-.03em;margin:0}
-h2{font-size:15px;margin:0;font-weight:800}
 main{padding:6px 10px;max-width:560px;margin:0 auto}
 button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:8px 12px;background:var(--acc);color:var(--onacc)}
 button.ghost{background:transparent;color:var(--acc);border:1.5px solid var(--line)}
-button.sm{padding:5px 10px;font-size:13px}
-button.del{background:transparent;color:var(--hr);padding:4px 8px}
-button.wide{width:100%;margin-top:6px}
-input,select{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+button.del{background:transparent;color:var(--hr);padding:6px 8px}
+button.wide{width:100%;margin-top:8px}
+input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .row{display:flex;gap:6px;align-items:center}
-.between{justify-content:space-between}
 .mute{color:var(--mute);font-size:12px}
-.card{background:var(--card);border-radius:10px;padding:10px;margin:0 0 8px}
-.card h2{margin-bottom:6px}
 .ex{background:var(--card);border-radius:10px;padding:7px 8px 7px 10px;margin:0 0 5px;border-left:4px solid var(--plate)}
-.r1{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.nm{font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.view{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.info{flex:1;min-width:0}
+.nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--mute);font-size:13px}
+.right{display:flex;align-items:center;gap:4px}
 .chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .chip{width:32px;height:32px;padding:0;background:transparent;color:var(--mute);border:1.5px solid var(--line);border-radius:8px}
 .chip.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
-.r2{display:flex;align-items:center;gap:5px;margin-top:5px;color:var(--mute);font-size:12px;flex-wrap:wrap}
+.pen{width:32px;height:32px;padding:0;background:transparent;color:var(--mute);font-size:17px}
+.r2{display:flex;align-items:center;gap:5px;margin-top:6px;color:var(--mute);font-size:12px;flex-wrap:wrap}
 .r2 input{width:60px;text-align:center}
 .r2 input.s{width:46px}
 .r2 b{color:var(--ink);min-width:16px;text-align:center;font-size:14px}
 .sq{width:28px;height:28px;padding:0;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
-.last{margin-left:auto}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:14px 0}
-nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
-.hrchip{background:var(--hr);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px}
-.hrchip.off{background:transparent;color:var(--mute);border:1.5px solid var(--line)}
-.set{display:flex;justify-content:space-between;padding:4px 0}
-svg{width:100%;height:auto;display:block}
-.sp{height:6px}
+.last{margin-left:auto;display:flex;gap:4px}
 </style>
 </head>
 <body>
-<header><h1>Hantel</h1><div class="row"><span id="rest" class="mute"></span><button id="hrbtn" class="hrchip off" onclick="connectHR()">Puls verbinden</button></div></header>
+<header><h1>Hantel</h1><span id="rest" class="mute"></span></header>
 <main id="app"></main>
-<nav>
-<button data-t="today" onclick="go('today')">Training</button>
-<button data-t="prog" onclick="go('prog')">Fortschritt</button>
-</nav>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -62,46 +49,17 @@ let db=null;
 try{db=JSON.parse(localStorage.getItem('hantel')||'null')}catch(e){}
 db=db||{};db.ex=db.ex||[];db.logs=db.logs||[];db.active=db.active||null;delete db.plans;
 const save=()=>{try{localStorage.setItem('hantel',JSON.stringify(db))}catch(e){alert('Speichern fehlgeschlagen.')}};
-let tab='today',edit=false,selEx=null,met='top',rest=0,restT=null,bpm=null,tick=0;
-const fd=t=>new Date(t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
+let editI=null,rest=0,restT=null;
 const PLATE=['#d7263d','#1f4fd8','#f2c230','#1d8f5a'];
 const REST=90;
 
-/* ---------- Puls (Bluetooth Heart Rate Service) ---------- */
-function showHR(){
-  const b=$('#hrbtn');
-  if(bpm){b.textContent='♥ '+bpm;b.className='hrchip'}
-  else{b.textContent='Puls verbinden';b.className='hrchip off'}
-}
-function onHR(v){
-  bpm=v;showHR();
-  const a=db.active;
-  if(a){a.hs+=v;a.hn++;a.hm=Math.max(a.hm,v);if(++tick%20==0)save()}
-}
-async function connectHR(){
-  if(!navigator.bluetooth){alert('Web Bluetooth fehlt. Bitte in Chrome auf Android öffnen.');return}
-  try{
-    const d=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
-    d.addEventListener('gattserverdisconnected',()=>{bpm=null;showHR()});
-    const srv=await d.gatt.connect();
-    const sv=await srv.getPrimaryService('heart_rate');
-    const ch=await sv.getCharacteristic('heart_rate_measurement');
-    await ch.startNotifications();
-    ch.addEventListener('characteristicvaluechanged',e=>{
-      const v=e.target.value,f=v.getUint8(0);
-      onHR((f&1)?v.getUint16(1,true):v.getUint8(1));
-    });
-  }catch(e){if(e.name!=='NotFoundError')alert('Verbindung fehlgeschlagen: '+e.message)}
-}
-
-/* ---------- Training ---------- */
-function lastSets(name){
-  for(let i=db.logs.length-1;i>=0;i--){const s=db.logs[i].sets.filter(x=>x.ex===name);if(s.length)return s}
-  return [];
-}
 function setF(i,k,v){
   const e=db.ex[i];
-  if(k==='name'){v=v.trim();if(!v)return;e.name=v}
+  if(k==='name'){
+    v=v.trim();if(!v)return;
+    if(db.active)db.active.sets.forEach(s=>{if(s.ex===e.name)s.ex=v});
+    e.name=v;
+  }
   else if(k==='kg')e.kg=parseFloat(String(v).replace(',','.'))||0;
   else e.reps=Math.max(1,parseInt(v)||1);
   save();
@@ -113,23 +71,24 @@ function chg(i,d){
 }
 function tog(i,j){
   const e=db.ex[i];
-  if(!db.active)db.active={start:Date.now(),sets:[],hs:0,hn:0,hm:0};
+  if(!db.active)db.active={start:Date.now(),sets:[]};
   const a=db.active,k=a.sets.findIndex(s=>s.ex===e.name&&s.i===j);
   if(k>=0)a.sets.splice(k,1);
-  else{a.sets.push({ex:e.name,i:j,kg:e.kg,reps:e.reps,hr:bpm,t:Date.now()});startRest(REST)}
+  else{a.sets.push({ex:e.name,i:j,kg:e.kg,reps:e.reps,t:Date.now()});startRest(REST)}
   if(!a.sets.length)db.active=null;
   save();render();
 }
+function edit(i){editI=i;render()}
 function addEx(){
-  const v=$('#newex').value.trim();if(!v)return;
-  db.ex.push({id:Date.now(),name:v,kg:20,sets:3,reps:10});save();render();
+  db.ex.push({id:Date.now(),name:'Neue Übung',kg:20,sets:3,reps:10});
+  editI=db.ex.length-1;save();render();
 }
-function mv(i){if(i<1)return;[db.ex[i-1],db.ex[i]]=[db.ex[i],db.ex[i-1]];save();render()}
-function delEx(i){if(confirm('Übung „'+db.ex[i].name+'“ entfernen?')){db.ex.splice(i,1);save();render()}}
+function mv(i){if(i<1)return;[db.ex[i-1],db.ex[i]]=[db.ex[i],db.ex[i-1]];editI=i-1;save();render()}
+function delEx(i){if(confirm('Übung „'+db.ex[i].name+'“ entfernen?')){db.ex.splice(i,1);editI=null;save();render()}}
 function finish(){
   const a=db.active;if(!a)return;
-  db.logs.push({id:Date.now(),t:a.start,name:'Training',dur:Date.now()-a.start,sets:a.sets,hrAvg:a.hn?Math.round(a.hs/a.hn):null,hrMax:a.hm||null});
-  db.active=null;clearInterval(restT);rest=0;tab='prog';save();render();
+  db.logs.push({id:Date.now(),t:a.start,dur:Date.now()-a.start,sets:a.sets});
+  db.active=null;clearInterval(restT);rest=0;save();render();
 }
 function startRest(s){
   rest=s;clearInterval(restT);
@@ -142,72 +101,27 @@ function updRest(){
   const e=$('#rest');if(!e)return;
   e.textContent=rest>0?'Pause '+Math.floor(rest/60)+':'+String(rest%60).padStart(2,'0'):'';
 }
-function viewToday(){
-  const sets=db.active?db.active.sets:[];
-  let h=`<div class="row between" style="margin:2px 0 6px"><h2>${db.active?sets.length+' Sätze gemacht':'Bereit'}</h2><button class="ghost sm" onclick="edit=!edit;render()">${edit?'Fertig':'Bearbeiten'}</button></div>`;
-  db.ex.forEach((e,i)=>{
-    const last=lastSets(e.name);
-    const chips=Array.from({length:e.sets},(_,j)=>{
-      const s=sets.find(x=>x.ex===e.name&&x.i===j);
-      return `<button class="chip ${s?'on':''}" onclick="tog(${i},${j})">${s?s.reps:j+1}</button>`;
-    }).join('');
-    h+=`<div class="ex" style="--plate:${PLATE[i%4]}"><div class="r1"><div class="nm">${edit?`<input value="${esc(e.name)}" onchange="setF(${i},'name',this.value)">`:esc(e.name)}</div><div class="chips">${chips}</div></div>`
-     +`<div class="r2"><input type="number" inputmode="decimal" step="0.5" value="${e.kg}" onchange="setF(${i},'kg',this.value)">kg ×<input class="s" type="number" inputmode="numeric" value="${e.reps}" onchange="setF(${i},'reps',this.value)">Wdh.<button class="sq" onclick="chg(${i},-1)">−</button><b>${e.sets}</b><button class="sq" onclick="chg(${i},1)">+</button>Sätze`
-     +(edit?`<span class="last"><button class="del" onclick="mv(${i})">↑</button><button class="del" onclick="delEx(${i})">Löschen</button></span>`
-       :(last.length?`<span class="last">zuletzt ${last.length}×${Math.max(...last.map(s=>s.kg))} kg</span>`:''))
-     +`</div></div>`;
-  });
-  if(edit||!db.ex.length)h+=`<div class="row" style="margin-top:6px"><input id="newex" placeholder="Neue Übung"><button class="ghost" onclick="addEx()">+</button></div>`;
-  if(db.active)h+=`<button class="wide" onclick="finish()">Training beenden</button>`;
-  return h;
-}
-
-/* ---------- Fortschritt ---------- */
-function chart(pts,unit){
-  if(pts.length<2)return `<p class="mute">${pts.length?'Erst ein Wert: '+pts[0].y+' '+unit+'. Ab zwei Trainings gibt es eine Kurve.':'Noch keine Daten.'}</p>`;
-  const W=320,H=140,L=34,B=22,T=10,R=8;
-  const ys=pts.map(p=>p.y);let mn=Math.min(...ys),mx=Math.max(...ys);if(mn===mx){mn-=1;mx+=1}
-  const X=i=>L+i*(W-L-R)/(pts.length-1),Y=v=>H-B-(v-mn)*(H-B-T)/(mx-mn);
-  const d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.y).toFixed(1)).join(' ');
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf in ${unit}"><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" fill="var(--acc)"/>`).join('')}<g fill="var(--mute)" font-size="10"><text x="${L-4}" y="${T+4}" text-anchor="end">${Math.round(mx*10)/10}</text><text x="${L-4}" y="${H-B}" text-anchor="end">${Math.round(mn*10)/10}</text><text x="${L}" y="${H-6}">${fd(pts[0].t)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${fd(pts[pts.length-1].t)}</text></g></svg>`;
-}
-function exportData(){
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
-  a.download='hantel-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
-}
-function importData(inp){
-  const f=inp.files[0];if(!f)return;
-  f.text().then(t=>{
-    const o=JSON.parse(t);
-    if(!Array.isArray(o.logs))throw 0;
-    db={ex:Array.isArray(o.ex)?o.ex:db.ex,logs:o.logs,active:null};save();render();
-  }).catch(()=>alert('Datei ist kein gültiges Backup.'));
-}
-function delLog(id){if(confirm('Training löschen?')){db.logs=db.logs.filter(l=>l.id!==id);save();render()}}
-function viewProg(){
-  const data=`<div class="card"><h2>Daten</h2><p class="mute">Alles liegt nur auf diesem Handy. Mach ab und zu ein Backup.</p><div class="row"><button class="ghost sm" onclick="exportData()">Exportieren</button><button class="ghost sm" onclick="$('#imp').click()">Importieren</button><input id="imp" type="file" accept="application/json" hidden onchange="importData(this)"></div></div>`;
-  if(!db.logs.length)return `<div class="card"><h2>Noch keine Trainings</h2><p class="mute">Sobald du ein Training beendest, erscheinen hier deine Kurven.</p></div>`+data;
-  const exs=[...new Set(db.logs.flatMap(l=>l.sets.map(s=>s.ex)))];
-  if(!exs.includes(selEx))selEx=exs[0];
-  const pts=db.logs.filter(l=>l.sets.some(s=>s.ex===selEx)).map(l=>{
-    const ss=l.sets.filter(s=>s.ex===selEx);
-    return {t:l.t,top:Math.max(...ss.map(s=>s.kg)),e1:Math.max(...ss.map(s=>s.kg*(1+s.reps/30))),vol:ss.reduce((a,s)=>a+s.kg*s.reps,0)};
-  });
-  const U={top:'Top-Gewicht (kg)',e1:'Geschätztes 1RM (kg)',vol:'Volumen (kg)'};
-  const hrp=db.logs.filter(l=>l.hrAvg).map(l=>({t:l.t,y:l.hrAvg}));
-  return `<div class="card"><div class="row"><select onchange="selEx=this.value;render()">${exs.map(e=>`<option ${e===selEx?'selected':''}>${esc(e)}</option>`).join('')}</select><select onchange="met=this.value;render()">${Object.keys(U).map(k=>`<option value="${k}" ${k===met?'selected':''}>${U[k]}</option>`).join('')}</select></div><div class="sp"></div>${chart(pts.map(p=>({t:p.t,y:Math.round(p[met]*10)/10})),U[met])}</div>`
-   +(hrp.length?`<div class="card"><h2>Ø-Puls pro Training</h2>${chart(hrp,'bpm')}</div>`:'')
-   +`<h2 style="margin:10px 0 6px">Verlauf</h2>`+db.logs.slice(-10).reverse().map(l=>`<div class="card"><div class="row between"><b>${new Date(l.t).toLocaleDateString('de-DE')}</b><button class="del" onclick="delLog(${l.id})">Löschen</button></div><div class="mute">${Math.round(l.dur/60000)} Min, ${l.sets.length} Sätze${l.hrAvg?`, Ø ${l.hrAvg} / max ${l.hrMax} bpm`:''}</div></div>`).join('')
-   +data;
-}
-
-/* ---------- Rendering ---------- */
-function go(t){tab=t;render();scrollTo(0,0)}
 function render(){
-  $('#app').innerHTML=(tab==='today'?viewToday:viewProg)();
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  updRest();showHR();
+  const sets=db.active?db.active.sets:[];
+  let h='';
+  db.ex.forEach((e,i)=>{
+    const st=`style="--plate:${PLATE[i%4]}"`;
+    if(editI===i){
+      h+=`<div class="ex" ${st}><input value="${esc(e.name)}" onchange="setF(${i},'name',this.value)">`
+       +`<div class="r2"><input type="number" inputmode="decimal" step="0.5" value="${e.kg}" onchange="setF(${i},'kg',this.value)">kg ×<input class="s" type="number" inputmode="numeric" value="${e.reps}" onchange="setF(${i},'reps',this.value)">Wdh.<button class="sq" onclick="chg(${i},-1)">−</button><b>${e.sets}</b><button class="sq" onclick="chg(${i},1)">+</button>Sätze</div>`
+       +`<div class="row" style="margin-top:8px"><button onclick="editI=null;render()">Fertig</button><button class="ghost" onclick="mv(${i})">↑</button><button class="del" style="margin-left:auto" onclick="delEx(${i})">Löschen</button></div></div>`;
+    }else{
+      const chips=Array.from({length:e.sets},(_,j)=>{
+        const s=sets.find(x=>x.ex===e.name&&x.i===j);
+        return `<button class="chip ${s?'on':''}" onclick="tog(${i},${j})">${s?'✓':j+1}</button>`;
+      }).join('');
+      h+=`<div class="ex" ${st}><div class="view"><div class="info"><div class="nm">${esc(e.name)}</div><div class="sub">${e.kg} kg · ${e.sets} × ${e.reps}</div></div><div class="right"><div class="chips">${chips}</div><button class="pen" aria-label="Bearbeiten" onclick="edit(${i})">✎</button></div></div></div>`;
+    }
+  });
+  h+=`<button class="ghost wide" onclick="addEx()">+ Übung hinzufügen</button>`;
+  if(db.active)h+=`<button class="wide" onclick="finish()">Training beenden</button>`;
+  $('#app').innerHTML=h;
+  updRest();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 render();
