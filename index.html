@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hantel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17202b">
+<style>
+:root{--bg:#e8eaed;--card:#fff;--ink:#17202b;--mute:#667085;--line:#d5d9e0;--acc:#1f4fd8;--onacc:#fff;--hr:#d7263d}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#eef1f5;--mute:#93a0b2;--line:#2b3441;--acc:#7da0ff;--onacc:#0b1220;--hr:#ff5b6e}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px;max-width:560px;margin:0 auto}
+h1{font-size:28px;font-weight:900;letter-spacing:-.03em;margin:0}
+h2{font-size:18px;margin:0 0 8px;font-weight:800}
+main{padding:8px 16px;max-width:560px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:0 0 12px;border-left:6px solid var(--plate,var(--line))}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 14px;background:var(--acc);color:var(--onacc)}
+button.ghost{background:transparent;color:var(--acc);border:1.5px solid var(--line)}
+button.del{background:transparent;color:var(--hr);padding:6px 8px}
+button.wide{width:100%}
+input,select,textarea{font:inherit;width:100%;padding:11px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center}
+.between{justify-content:space-between}
+.mute{color:var(--mute);font-size:14px;margin:4px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:17px 0}
+nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+.hrchip{background:var(--hr);color:#fff;border-radius:999px;padding:8px 14px;font-size:15px}
+.hrchip.off{background:transparent;color:var(--mute);border:1.5px solid var(--line)}
+.set{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+svg{width:100%;height:auto;display:block}
+.sp{height:10px}
+</style>
+</head>
+<body>
+<header><h1>Hantel</h1><button id="hrbtn" class="hrchip off" onclick="connectHR()">Puls verbinden</button></header>
+<main id="app"></main>
+<nav>
+<button data-t="today" onclick="go('today')">Training</button>
+<button data-t="plans" onclick="go('plans')">Pläne</button>
+<button data-t="prog" onclick="go('prog')">Fortschritt</button>
+</nav>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let db=null;
+try{db=JSON.parse(localStorage.getItem('hantel')||'null')}catch(e){}
+db=db||{plans:[],logs:[],active:null};
+const save=()=>{try{localStorage.setItem('hantel',JSON.stringify(db))}catch(e){alert('Speichern fehlgeschlagen.')}};
+let tab='today',editId=null,selEx=null,met='top',rest=0,restT=null,bpm=null,tick=0;
+const fd=t=>new Date(t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
+const PLATE=['#d7263d','#1f4fd8','#f2c230','#1d8f5a'];
+
+/* ---------- Puls (Bluetooth Heart Rate Service) ---------- */
+function showHR(){
+  const b=$('#hrbtn');
+  if(bpm){b.textContent='♥ '+bpm;b.className='hrchip'}
+  else{b.textContent='Puls verbinden';b.className='hrchip off'}
+}
+function onHR(v){
+  bpm=v;showHR();
+  const a=db.active;
+  if(a){a.hs+=v;a.hn++;a.hm=Math.max(a.hm,v);if(++tick%20==0)save()}
+}
+async function connectHR(){
+  if(!navigator.bluetooth){alert('Web Bluetooth fehlt. Bitte in Chrome auf Android öffnen.');return}
+  try{
+    const d=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
+    d.addEventListener('gattserverdisconnected',()=>{bpm=null;showHR()});
+    const srv=await d.gatt.connect();
+    const sv=await srv.getPrimaryService('heart_rate');
+    const ch=await sv.getCharacteristic('heart_rate_measurement');
+    await ch.startNotifications();
+    ch.addEventListener('characteristicvaluechanged',e=>{
+      const v=e.target.value,f=v.getUint8(0);
+      onHR((f&1)?v.getUint16(1,true):v.getUint8(1));
+    });
+  }catch(e){if(e.name!=='NotFoundError')alert('Verbindung fehlgeschlagen: '+e.message)}
+}
+
+/* ---------- Training ---------- */
+function lastSets(ex){
+  for(let i=db.logs.length-1;i>=0;i--){const s=db.logs[i].sets.filter(x=>x.ex===ex);if(s.length)return s}
+  return [];
+}
+function start(id){
+  const p=db.plans.find(p=>p.id===id);
+  db.active={name:p?p.name:'Freies Training',start:Date.now(),ex:p?[...p.ex]:[],sets:[],hs:0,hn:0,hm:0};
+  save();render();
+}
+function addSet(i){
+  const a=db.active,ex=a.ex[i];
+  const kg=parseFloat(String($('#kg'+i).value).replace(',','.'))||0;
+  const reps=parseInt($('#rp'+i).value);
+  if(!(reps>0)){$('#rp'+i).focus();return}
+  a.sets.push({ex,kg,reps,hr:bpm,t:Date.now()});
+  save();startRest(90);render();
+}
+function addEx(){
+  const v=$('#newex').value.trim();if(!v)return;
+  db.active.ex.push(v);save();render();
+}
+function finish(){
+  const a=db.active;
+  if(a.sets.length){
+    db.logs.push({id:Date.now(),t:a.start,name:a.name,dur:Date.now()-a.start,sets:a.sets,hrAvg:a.hn?Math.round(a.hs/a.hn):null,hrMax:a.hm||null});
+    tab='prog';
+  }
+  db.active=null;save();render();
+}
+function startRest(s){
+  rest=s;clearInterval(restT);
+  restT=setInterval(()=>{
+    rest--;updRest();
+    if(rest<=0){clearInterval(restT);if(navigator.vibrate)navigator.vibrate([250,120,250])}
+  },1000);
+}
+function updRest(){
+  const e=$('#rest');if(!e)return;
+  e.textContent=rest>0?'Pause '+Math.floor(rest/60)+':'+String(rest%60).padStart(2,'0'):'';
+}
+function viewToday(){
+  const a=db.active;
+  if(!a){
+    if(!db.plans.length)return `<div class="card"><h2>Noch kein Plan</h2><p class="mute">Lege unter „Pläne“ deinen ersten Trainingsplan an oder starte ein freies Training.</p></div><button class="wide" onclick="start()">Freies Training starten</button>`;
+    return `<h2>Training starten</h2>`+db.plans.map(p=>`<div class="card"><b>${esc(p.name)}</b><p class="mute">${p.ex.map(esc).join(', ')}</p><button onclick="start('${p.id}')">Starten</button></div>`).join('')+`<button class="ghost wide" onclick="start()">Freies Training</button>`;
+  }
+  let h=`<div class="row between"><h2>${esc(a.name)}</h2><span id="rest" class="mute"></span></div>`;
+  a.ex.forEach((ex,i)=>{
+    const mine=a.sets.filter(s=>s.ex===ex),last=lastSets(ex),ref=mine[mine.length-1]||last[last.length-1]||{};
+    h+=`<div class="card" style="--plate:${PLATE[i%4]}"><b>${esc(ex)}</b>`
+     +(last.length?`<div class="mute">Zuletzt: ${last.map(s=>s.kg+'×'+s.reps).join(', ')}</div>`:'')
+     +mine.map((s,j)=>`<div class="set"><span>Satz ${j+1}: ${s.kg} kg × ${s.reps}</span><span class="mute">${s.hr?s.hr+' bpm':''}</span></div>`).join('')
+     +`<div class="row" style="margin-top:10px"><input id="kg${i}" inputmode="decimal" placeholder="kg" value="${ref.kg??''}"><input id="rp${i}" inputmode="numeric" placeholder="Wdh." value="${ref.reps??''}"><button onclick="addSet(${i})">Satz</button></div></div>`;
+  });
+  h+=`<div class="row"><input id="newex" placeholder="Übung hinzufügen"><button class="ghost" onclick="addEx()">+</button></div><div class="sp"></div><button class="wide" onclick="finish()">Training beenden</button>`;
+  return h;
+}
+
+/* ---------- Pläne ---------- */
+function savePlan(){
+  const name=$('#pn').value.trim(),ex=$('#pe').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!name||!ex.length){alert('Name und mindestens eine Übung eingeben.');return}
+  const p=db.plans.find(p=>p.id===editId);
+  if(p){p.name=name;p.ex=ex}else db.plans.push({id:'p'+Date.now(),name,ex});
+  editId=null;save();render();
+}
+function delPlan(id){if(confirm('Plan löschen?')){db.plans=db.plans.filter(p=>p.id!==id);save();render()}}
+function viewPlans(){
+  const e=db.plans.find(p=>p.id===editId);
+  return `<div class="card"><h2>${e?'Plan bearbeiten':'Neuer Plan'}</h2><input id="pn" placeholder="Name, z. B. Push" value="${e?esc(e.name):''}"><div class="sp"></div><textarea id="pe" rows="5" placeholder="Eine Übung pro Zeile">${e?esc(e.ex.join('\n')):''}</textarea><div class="sp"></div><div class="row"><button onclick="savePlan()">Speichern</button>${e?'<button class="ghost" onclick="editId=null;render()">Abbrechen</button>':''}</div></div>`
+   +db.plans.map(p=>`<div class="card"><div class="row between"><b>${esc(p.name)}</b><span><button class="del" style="color:var(--acc)" onclick="editId='${p.id}';render();scrollTo(0,0)">Ändern</button><button class="del" onclick="delPlan('${p.id}')">Löschen</button></span></div><p class="mute">${p.ex.map(esc).join(', ')}</p></div>`).join('');
+}
+
+/* ---------- Fortschritt ---------- */
+function chart(pts,unit){
+  if(pts.length<2)return `<p class="mute">${pts.length?'Erst ein Wert: '+pts[0].y+' '+unit+'. Ab zwei Trainings gibt es eine Kurve.':'Noch keine Daten.'}</p>`;
+  const W=320,H=150,L=34,B=24,T=10,R=8;
+  const ys=pts.map(p=>p.y);let mn=Math.min(...ys),mx=Math.max(...ys);if(mn===mx){mn-=1;mx+=1}
+  const X=i=>L+i*(W-L-R)/(pts.length-1),Y=v=>H-B-(v-mn)*(H-B-T)/(mx-mn);
+  const d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.y).toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf in ${unit}"><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" fill="var(--acc)"/>`).join('')}<g fill="var(--mute)" font-size="10"><text x="${L-4}" y="${T+4}" text-anchor="end">${Math.round(mx*10)/10}</text><text x="${L-4}" y="${H-B}" text-anchor="end">${Math.round(mn*10)/10}</text><text x="${L}" y="${H-6}">${fd(pts[0].t)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${fd(pts[pts.length-1].t)}</text></g></svg>`;
+}
+function exportData(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
+  a.download='hantel-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+}
+function importData(inp){
+  const f=inp.files[0];if(!f)return;
+  f.text().then(t=>{
+    const o=JSON.parse(t);
+    if(!Array.isArray(o.plans)||!Array.isArray(o.logs))throw 0;
+    db={plans:o.plans,logs:o.logs,active:null};save();render();
+  }).catch(()=>alert('Datei ist kein gültiges Backup.'));
+}
+function delLog(id){if(confirm('Training löschen?')){db.logs=db.logs.filter(l=>l.id!==id);save();render()}}
+function viewProg(){
+  const data=`<div class="card"><h2>Daten</h2><p class="mute">Alles liegt nur auf diesem Handy. Mach ab und zu ein Backup.</p><div class="row"><button class="ghost" onclick="exportData()">Exportieren</button><button class="ghost" onclick="$('#imp').click()">Importieren</button><input id="imp" type="file" accept="application/json" hidden onchange="importData(this)"></div></div>`;
+  if(!db.logs.length)return `<div class="card"><h2>Noch keine Trainings</h2><p class="mute">Sobald du ein Training beendest, erscheinen hier deine Kurven.</p></div>`+data;
+  const exs=[...new Set(db.logs.flatMap(l=>l.sets.map(s=>s.ex)))];
+  if(!exs.includes(selEx))selEx=exs[0];
+  const pts=db.logs.filter(l=>l.sets.some(s=>s.ex===selEx)).map(l=>{
+    const ss=l.sets.filter(s=>s.ex===selEx);
+    return {t:l.t,top:Math.max(...ss.map(s=>s.kg)),e1:Math.max(...ss.map(s=>s.kg*(1+s.reps/30))),vol:ss.reduce((a,s)=>a+s.kg*s.reps,0)};
+  });
+  const U={top:'Top-Gewicht (kg)',e1:'Geschätztes 1RM (kg)',vol:'Volumen (kg)'};
+  const hrp=db.logs.filter(l=>l.hrAvg).map(l=>({t:l.t,y:l.hrAvg}));
+  return `<div class="card"><h2>Übung</h2><select onchange="selEx=this.value;render()">${exs.map(e=>`<option ${e===selEx?'selected':''}>${esc(e)}</option>`).join('')}</select><div class="sp"></div><select onchange="met=this.value;render()">${Object.keys(U).map(k=>`<option value="${k}" ${k===met?'selected':''}>${U[k]}</option>`).join('')}</select><div class="sp"></div>${chart(pts.map(p=>({t:p.t,y:Math.round(p[met]*10)/10})),U[met])}</div>`
+   +(hrp.length?`<div class="card"><h2>Ø-Puls pro Training</h2>${chart(hrp,'bpm')}</div>`:'')
+   +`<h2>Verlauf</h2>`+db.logs.slice(-10).reverse().map(l=>`<div class="card"><div class="row between"><b>${esc(l.name)}</b><button class="del" onclick="delLog(${l.id})">Löschen</button></div><p class="mute">${new Date(l.t).toLocaleDateString('de-DE')}, ${Math.round(l.dur/60000)} Min, ${l.sets.length} Sätze${l.hrAvg?`, Ø ${l.hrAvg} / max ${l.hrMax} bpm`:''}</p></div>`).join('')
+   +data;
+}
+
+/* ---------- Rendering ---------- */
+function go(t){tab=t;render();scrollTo(0,0)}
+function render(){
+  $('#app').innerHTML={today:viewToday,plans:viewPlans,prog:viewProg}[tab]();
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  updRest();showHR();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+render();
+</script>
+</body>
+</html>
