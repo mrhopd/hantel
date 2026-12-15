@@ -40,6 +40,7 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .info{flex:1;min-width:0}
 .nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sub{color:var(--mute);font-size:13px}
+.sub .rg{color:var(--ink);font-weight:600}
 .pen{width:36px;height:36px;margin:-6px 0;padding:0;background:transparent;color:var(--mute);font-size:17px}
 .grip{width:40px;height:40px;margin:-4px 0;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--mute);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .r2{display:flex;align-items:center;gap:5px;margin-top:6px;color:var(--mute);font-size:12px;flex-wrap:wrap}
@@ -51,6 +52,10 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .wp input{width:58px}
 .sq{width:28px;height:28px;padding:0;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
 .backup{margin-top:22px}
+svg.body{height:330px;width:100%;margin:4px 0 0}
+.body .n{fill:var(--bg);stroke:var(--line);stroke-width:1}
+.body .reg{fill:var(--mute);fill-opacity:.35;stroke:transparent;stroke-width:6;pointer-events:all;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.body .reg.sel{fill:var(--acc);fill-opacity:1}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:16px 0}
 nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
@@ -77,11 +82,15 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=x=>String(Math.round(x*10)/10).replace('.',',');
 const fd=t=>new Date(t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
+const REG=['Unterschenkel','Oberschenkel','Gesäss','Bauchmuskeln','Untere Rückenmuskulatur','Brust','Oberer Rücken / Latissimus','Schulter'];
+const DEF={'Back Extension':'Untere Rückenmuskulatur','Hüftheben Bank':'Gesäss','Leg Press':'Oberschenkel','Barbell Incline Bench Press':'Brust','Wide-Grip Lat Pulldown':'Oberer Rücken / Latissimus','Machine Seated Row':'Oberer Rücken / Latissimus','Seated Leg Curl':'Oberschenkel','Lever Shoulder Press':'Schulter','Pec Deck':'Brust','Rotation Maschine':'Bauchmuskeln','Crunch Floor':'Bauchmuskeln'};
 function mig(e){
   if(!Array.isArray(e.w))e.w=Array.from({length:e.sets||1},()=>e.kg||0);
   while(e.w.length<e.sets)e.w.push(e.w[e.w.length-1]||0);
   e.w.length=e.sets;delete e.kg;
   e.reps=String(e.reps);
+  if(e.region===undefined)e.region=DEF[e.name]||'';
+  if(!REG.includes(e.region))e.region='';
   return e;
 }
 let db=null;
@@ -90,6 +99,7 @@ db=db||{};db.ex=(db.ex||[]).map(mig);db.logs=db.logs||[];db.active=db.active||nu
 const save=()=>{try{localStorage.setItem('hantel',JSON.stringify(db))}catch(e){alert('Speichern fehlgeschlagen.')}};
 let tab='today',editI=null,reorder=false,drag=null,met='top',pr=null;
 const buzz=ms=>{if(navigator.vibrate)navigator.vibrate(ms)};
+save();
 
 function setF(i,k,v){
   const e=db.ex[i];
@@ -107,6 +117,11 @@ function setF(i,k,v){
 function setW(i,j,v){
   db.ex[i].w[j]=parseFloat(String(v).replace(',','.'))||0;
   save();
+}
+function setReg(i,n){
+  const e=db.ex[i];
+  e.region=e.region===n?'':n;
+  save();render();
 }
 function chg(i,d){
   const e=db.ex[i],n=Math.max(1,Math.min(12,e.sets+d));
@@ -148,7 +163,7 @@ function pup(){
 
 function edit(i){editI=i;render()}
 function addEx(){
-  db.ex.push({id:Date.now(),name:'Neue Übung',w:[20,20,20],sets:3,reps:'10-12'});
+  db.ex.push({id:Date.now(),name:'Neue Übung',w:[20,20,20],sets:3,reps:'10-12',region:''});
   editI=db.ex.length-1;save();render();
 }
 function delEx(i){if(confirm('Übung „'+db.ex[i].name+'“ entfernen?')){db.ex.splice(i,1);editI=null;save();render()}}
@@ -217,6 +232,21 @@ function importData(inp){
   }).catch(()=>alert('Datei ist kein gültiges Backup.'));
   inp.value='';
 }
+function backupBlock(){
+  return `<div class="backup"><div class="mute" style="margin-bottom:6px">Backup: Alles liegt nur auf diesem Handy.</div><div class="row"><button class="ghost" onclick="exportData()">Exportieren</button><button class="ghost" onclick="$('#imp').click()">Importieren</button><input id="imp" type="file" accept="application/json" hidden onchange="importData(this)"></div></div>`;
+}
+
+/* ---------- Körperfigur ---------- */
+function bodyFig(i,sel){
+  const r=n=>`class="reg${sel===n?' sel':''}" onclick="setReg(${i},'${n}')" role="button" aria-label="${n}"`;
+  const head=`<circle class="n" cx="50" cy="14" r="11"/><rect class="n" x="45" y="25" width="10" height="8" rx="3"/>`;
+  const arms=`<rect class="n" x="16" y="52" width="9" height="28" rx="4"/><rect class="n" x="13" y="83" width="8" height="32" rx="4"/><rect class="n" x="75" y="52" width="9" height="28" rx="4"/><rect class="n" x="79" y="83" width="8" height="32" rx="4"/>`;
+  const sh=`<ellipse ${r('Schulter')} cx="27" cy="42" rx="9" ry="10"/><ellipse ${r('Schulter')} cx="73" cy="42" rx="9" ry="10"/>`;
+  const legs=`<rect ${r('Oberschenkel')} x="32" y="121" width="17" height="47" rx="7"/><rect ${r('Oberschenkel')} x="51" y="121" width="17" height="47" rx="7"/><rect ${r('Unterschenkel')} x="34" y="172" width="13" height="48" rx="6"/><rect ${r('Unterschenkel')} x="53" y="172" width="13" height="48" rx="6"/>`;
+  const front=`${head}${arms}${sh}<rect ${r('Brust')} x="35" y="38" width="14" height="20" rx="6"/><rect ${r('Brust')} x="51" y="38" width="14" height="20" rx="6"/><rect ${r('Bauchmuskeln')} x="39" y="61" width="22" height="36" rx="6"/><rect class="n" x="34" y="99" width="32" height="16" rx="6"/>${legs}`;
+  const back=`${head}${arms}${sh}<rect ${r('Oberer Rücken / Latissimus')} x="36" y="40" width="28" height="32" rx="8"/><rect ${r('Untere Rückenmuskulatur')} x="40" y="75" width="20" height="22" rx="6"/><ellipse ${r('Gesäss')} cx="42" cy="108" rx="9.5" ry="11"/><ellipse ${r('Gesäss')} cx="58" cy="108" rx="9.5" ry="11"/>${legs}`;
+  return `<svg class="body" viewBox="0 0 210 238" role="group" aria-label="Körperregion wählen"><g>${front}</g><g transform="translate(110 0)">${back}</g><g fill="var(--mute)" font-size="10" text-anchor="middle"><text x="50" y="234">Vorne</text><text x="160" y="234">Hinten</text></g></svg>`;
+}
 
 /* ---------- Training ---------- */
 function viewTrain(){
@@ -227,13 +257,15 @@ function viewTrain(){
     const p=Math.round(n/e.sets*100);
     const done=n===e.sets;
     const wtxt=(e.w.every(x=>x===e.w[0])?fmt(e.w[0]):e.w.map(fmt).join(' / '))+' kg';
-    const info=`<div class="info"><div class="nm">${esc(e.name)}</div><div class="sub">${wtxt} · ${e.sets} × ${esc(e.reps)}</div></div>`;
+    const info=`<div class="info"><div class="nm">${esc(e.name)}</div><div class="sub">${e.region?`<span class="rg">${esc(e.region)}</span> · `:''}${wtxt} · ${e.sets} × ${esc(e.reps)}</div></div>`;
     if(reorder){
       h+=`<div class="ex ${done?'done':''}" style="--p:${p}%" data-i="${i}"><div class="view"><div class="grip" aria-label="Verschieben" onpointerdown="dragStart(event)" onpointermove="dragMove(event)" onpointerup="dragEnd(event)" onpointercancel="dragEnd(event)">≡</div>${info}</div></div>`;
     }else if(editI===i){
       h+=`<div class="ex"><input value="${esc(e.name)}" onchange="setF(${i},'name',this.value)">`
        +`<div class="r2"><input class="s" type="text" inputmode="text" placeholder="10-12" value="${esc(e.reps)}" onchange="setF(${i},'reps',this.value)">Wdh.<button class="sq" onclick="chg(${i},-1)">−</button><b>${e.sets}</b><button class="sq" onclick="chg(${i},1)">+</button>Sätze</div>`
        +`<div class="r2">kg je Satz:${e.w.map((w,j)=>`<span class="wp"><i>${j+1}</i><input type="number" inputmode="decimal" step="0.5" value="${w}" onchange="setW(${i},${j},this.value)"></span>`).join('')}</div>`
+       +`<div class="mute" style="margin-top:10px;text-align:center">Körperregion: <span style="color:var(--ink);font-weight:700">${e.region?esc(e.region):'Tippe auf den Körper'}</span></div>`
+       +bodyFig(i,e.region)
        +`<div class="row" style="margin-top:8px"><button onclick="editI=null;render()">Fertig</button><button class="del" style="margin-left:auto" onclick="delEx(${i})">Löschen</button></div></div>`;
     }else{
       h+=`<div class="ex tap ${done?'done':''}" style="--p:${p}%" data-i="${i}" oncontextmenu="return false" onpointerdown="pdown(event,${i})" onpointermove="pmove(event)" onpointerup="pup(event)" onpointercancel="pcancel()"><div class="view">${info}<button class="pen" aria-label="Bearbeiten" onclick="edit(${i})">✎</button></div></div>`;
@@ -241,7 +273,6 @@ function viewTrain(){
   });
   h+=`<button class="ghost wide" onclick="addEx()">+ Übung hinzufügen</button>`;
   if(db.active)h+=`<button class="wide" onclick="finish()">Training beenden</button>`;
-  h+=`<div class="backup"><div class="mute" style="margin-bottom:6px">Backup: Alles liegt nur auf diesem Handy.</div><div class="row"><button class="ghost" onclick="exportData()">Exportieren</button><button class="ghost" onclick="$('#imp').click()">Importieren</button><input id="imp" type="file" accept="application/json" hidden onchange="importData(this)"></div></div>`;
   return h;
 }
 
@@ -264,7 +295,7 @@ function chart(pts,unit){
 function viewProg(){
   const names=[...new Set([...db.ex.map(e=>e.name),...db.logs.flatMap(l=>l.sets.map(s=>s.ex))])];
   const data=names.map(n=>({n,s:sessions(n)})).filter(x=>x.s.length);
-  if(!data.length)return `<div class="ex"><b>Noch keine Trainings</b><div class="sub">Tippe im Training auf Übungen und dann auf „Training beenden“. Danach erscheint hier der Verlauf jeder Übung.</div></div>`;
+  if(!data.length)return `<div class="ex"><b>Noch keine Trainings</b><div class="sub">Tippe im Training auf Übungen und dann auf „Training beenden“. Danach erscheint hier der Verlauf jeder Übung.</div></div>`+backupBlock();
   let h=`<div class="seg"><button class="${met==='top'?'on':''}" onclick="met='top';render()">Top-Gewicht</button><button class="${met==='vol'?'on':''}" onclick="met='vol';render()">Volumen</button></div>`;
   data.forEach(({n,s})=>{
     const bodyweight=s.every(p=>p.top===0);
@@ -278,7 +309,7 @@ function viewProg(){
      +`</div>`;
   });
   h+=`<h2 class="h3">Letzte Trainings</h2><div class="ex">`+db.logs.slice(-10).reverse().map(l=>`<div class="log"><span>${new Date(l.t).toLocaleDateString('de-DE')} <span class="mute">${l.sets.length} Sätze</span></span><button class="del" onclick="delLog(${l.id})">Löschen</button></div>`).join('')+`</div>`;
-  return h;
+  return h+backupBlock();
 }
 
 /* ---------- Anzeige ---------- */
