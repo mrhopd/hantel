@@ -4,10 +4,9 @@
 <meta charset="utf-8">
 <title>Hantel</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#17202b">
+<meta name="theme-color" content="#0b0b0c">
 <style>
-:root{--bg:#e8eaed;--card:#fff;--ink:#17202b;--mute:#667085;--line:#d5d9e0;--acc:#1f4fd8;--onacc:#fff;--hr:#d7263d}
-@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#eef1f5;--mute:#93a0b2;--line:#2b3441;--acc:#7da0ff;--onacc:#0b1220;--hr:#ff5b6e}}
+:root{color-scheme:dark;--bg:#0b0b0c;--card:#171717;--ink:#f2f2f2;--mute:#8c8c8c;--line:#2c2c2c;--acc:#ffb000;--onacc:#000;--hr:#ff5b5b}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(68px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
@@ -30,20 +29,29 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .sw input:checked+span{background:var(--acc)}
 .sw input:checked+span::after{transform:translateX(16px);background:var(--onacc)}
 .sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
-.ex{background:var(--card);border-radius:10px;padding:9px 8px 9px 10px;margin:0 0 5px;border-left:4px solid var(--acc);position:relative;overflow:hidden}
-.ex::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:var(--acc);opacity:.24;pointer-events:none;transition:width .2s}
+.ex{background:var(--card);border-radius:6px;padding:9px 8px 9px 10px;margin:0 0 5px;position:relative;overflow:hidden}
 .ex>*{position:relative}
 .ex.tap{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.ex.done .info{opacity:.65}
+.ex.done{background:var(--acc);color:#000}
+.ex.done .nm{color:#000}
+.ex.done .dot{background:#000}
+.ex.done .pen,.ex.done .grip{color:#000}
+.ex.done .mini .n{fill:rgba(0,0,0,.22);stroke:rgba(0,0,0,.5)}
+.ex.done .mini .reg{fill:#000;fill-opacity:.18}
+.ex.done .mini .reg.sel{fill:#000;fill-opacity:1}
+.ex.done .mini .ln{stroke:var(--acc)}
 .ex.drag{z-index:5;overflow:visible;box-shadow:0 6px 18px rgba(0,0,0,.28)}
 .view{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .info{flex:1;min-width:0}
-.nm{font-weight:800;display:flex;align-items:center;gap:8px;min-width:0}
+.nm{font-weight:800;font-size:13px;text-transform:uppercase;display:flex;align-items:center;gap:8px;min-width:0}
 .nmt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .dots{display:flex;gap:3px;flex:none}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--acc);display:block}
-.nums{display:grid;grid-template-columns:48px repeat(var(--cols,3),var(--cw,46px));margin-top:3px;font-size:13px;color:var(--mute)}
-.nums .rp{color:var(--ink);font-weight:700}
+.pills{display:flex;align-items:center;gap:4px;margin-top:3px;overflow:hidden}
+.pill{padding:0 8px;border-radius:99px;font-size:12px;line-height:17px;border:1px solid rgba(255,176,0,.5);color:var(--acc);white-space:nowrap;flex:none}
+.pill.r{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:800}
+.ex.done .pill{border-color:rgba(0,0,0,.45);color:#000}
+.ex.done .pill.r{background:#000;border-color:#000;color:var(--acc)}
 .ask{font-size:13px;margin:6px 0}
 .opts{display:flex;gap:6px;flex-wrap:wrap}
 .opts button{padding:7px 10px;font-size:13px}
@@ -320,7 +328,9 @@ function viewTrain(){
     const done=isDone(e);
     const st=`style="--p:${done?100:0}%;${vars}"`;
     const dots=Array.from({length:e.sets},()=>'<i class="dot"></i>').join('');
-    const info=`<div class="info"><div class="nm"><span class="nmt">${esc(e.name)}</span><span class="dots">${dots}</span></div><div class="nums"><span class="rp">${esc(e.reps)}</span>${e.w.map(w=>`<span>• ${fmt(w)}</span>`).join('')}</div></div>`;
+    const bw=e.w.every(w=>w===0);
+    const pills=bw?'<span class="pill">Körper</span>':e.w.map(w=>`<span class="pill">${w===0?'Körper':fmt(w)}</span>`).join('');
+    const info=`<div class="info"><div class="nm"><span class="nmt">${esc(e.name)}</span><span class="dots">${dots}</span></div><div class="pills"><span class="pill r">${esc(e.reps)}×</span>${pills}</div></div>`;
     if(reorder){
       h+=`<div class="ex ${done?'done':''}" ${st} data-i="${i}"><div class="view"><div class="grip" aria-label="Verschieben" onpointerdown="dragStart(event)" onpointermove="dragMove(event)" onpointerup="dragEnd(event)" onpointercancel="dragEnd(event)">≡</div>${info}${miniFig(e)}</div></div>`;
     }else if(editI===i){
