@@ -5,6 +5,9 @@
 <title>Hantel</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141416">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{color-scheme:dark;--bg:#141416;--card:#1e1e21;--ink:#d8d8dc;--mute:#8a8a92;--line:#2f2f34;--acc:#dea12f;--onacc:#1a1303;--hr:#e07878}
 *{box-sizing:border-box}
@@ -117,6 +120,7 @@ db=db||{};db.ex=(db.ex||[]).map(mig);db.logs=db.logs||[];db.active=db.active||nu
 const save=()=>{try{localStorage.setItem('hantel',JSON.stringify(db))}catch(e){alert('Speichern fehlgeschlagen.')}};
 let tab='today',editI=null,reorder=false,drag=null,met='top',sw=null,adj=null;
 const buzz=ms=>{if(navigator.vibrate)navigator.vibrate(ms)};
+if(!db.lastBackup)db.lastBackup=Date.now();
 save();
 
 function setF(i,k,v){
@@ -256,6 +260,7 @@ function exportData(){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
   a.download='hantel-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  markBackup();
 }
 function importData(inp){
   const f=inp.files[0];if(!f)return;
@@ -263,12 +268,47 @@ function importData(inp){
     const o=JSON.parse(t);
     if(!Array.isArray(o.logs)||!Array.isArray(o.ex))throw 0;
     if(!confirm('Aktuelle Daten durch das Backup ersetzen?'))return;
-    db={ex:o.ex.map(mig),logs:o.logs,active:null};editI=null;save();render();
+    db={ex:o.ex.map(mig),logs:o.logs,active:null,lastBackup:Date.now()};editI=null;save();render();
   }).catch(()=>alert('Datei ist kein gültiges Backup.'));
   inp.value='';
 }
 function backupBlock(){
-  return `<div class="backup"><div class="mute" style="margin-bottom:6px">Backup: Alles liegt nur auf diesem Handy.</div><div class="row"><button class="ghost" onclick="exportData()">Exportieren</button><button class="ghost" onclick="$('#imp').click()">Importieren</button><input id="imp" type="file" accept="application/json" hidden onchange="importData(this)"></div></div>`;
+  const d=new Date(db.lastBackup).toLocaleDateString('de-DE');
+  return `<div class="backup"><div class="mute" style="margin-bottom:6px">Backup: Alles liegt nur auf diesem Handy. Letztes Backup: ${d}.</div><div class="row"><button class="ghost" onclick="shareBackup()">Teilen</button><button class="ghost" onclick="exportData()">Exportieren</button><button class="ghost" onclick="$('#imp').click()">Importieren</button><input id="imp" type="file" accept="application/json" hidden onchange="importData(this)"></div></div>`;
+}
+const DAY=864e5;
+function needBackup(){
+  if(!db.logs.length&&!db.ex.length)return false;
+  if(db.snooze&&Date.now()<db.snooze)return false;
+  return Date.now()-db.lastBackup>14*DAY;
+}
+function backupBanner(){
+  if(!needBackup())return '';
+  const d=Math.floor((Date.now()-db.lastBackup)/DAY);
+  return `<div class="ex" style="box-shadow:inset 0 0 0 1px rgba(222,161,47,.45)"><div class="nm"><span class="nmt">Backup fällig</span></div><div class="mute" style="margin:2px 0 8px">Letzte Sicherung vor ${d} Tagen. Deine Daten liegen nur auf diesem Handy.</div><div class="row"><button onclick="shareBackup()">Teilen</button><button class="ghost" onclick="snoozeBackup()">Später</button></div></div>`;
+}
+function markBackup(){db.lastBackup=Date.now();db.snooze=0;save();render()}
+function snoozeBackup(){db.snooze=Date.now()+3*DAY;save();render()}
+async function shareBackup(){
+  const name='hantel-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  const file=new File([JSON.stringify(db)],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Hantel Backup'});markBackup()}
+    catch(e){if(e.name!=='AbortError')alert('Teilen fehlgeschlagen.')}
+  }else exportData();
+}
+
+/* ---------- Bildschirm an, solange ein Training läuft ---------- */
+let wl=null,wlBusy=false;
+async function wakeSync(){
+  if(!('wakeLock' in navigator)||wlBusy)return;
+  const want=!!db.active&&document.visibilityState==='visible';
+  wlBusy=true;
+  try{
+    if(want&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}
+    else if(!want&&wl){const x=wl;wl=null;await x.release()}
+  }catch(e){wl=null}
+  wlBusy=false;
 }
 
 /* ---------- Körperfigur ---------- */
@@ -386,12 +426,14 @@ function go(t){
   render();scrollTo(0,0);
 }
 function render(){
-  $('#app').innerHTML=tab==='today'?viewTrain():viewProg();
+  $('#app').innerHTML=tab==='today'?(reorder?'':backupBanner())+viewTrain():viewProg();
   $('#swl').style.display=tab==='today'?'flex':'none';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  wakeSync();
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();wakeSync()});
 render();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
