@@ -52,8 +52,7 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .pill.r{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:800}
 .ex.done .pill{border-color:rgba(0,0,0,.45);color:#000}
 .ex.done .pill.r{background:#000;border-color:#000;color:var(--acc)}
-.ask{font-size:13px;margin:6px 0}
-.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .opts button{padding:7px 10px;font-size:13px}
 .sub{color:var(--mute);font-size:13px}
 .side{display:flex;align-items:center;gap:8px}
@@ -341,7 +340,7 @@ function viewTrain(){
        +bodyFig(i,e)
        +`<div class="row" style="margin-top:8px"><button onclick="editI=null;render()">Fertig</button><button class="del" style="margin-left:auto" onclick="delEx(${i})">Löschen</button></div></div>`;
     }else if(adj&&adj.i===i){
-      h+=`<div class="ex" ${st} data-i="${i}"><div class="nm"><span class="nmt">${esc(e.name)}</span></div><div class="ask">Welcher Satz soll um 0,5 kg ${adj.d>0?'erhöht':'abgesenkt'} werden?</div><div class="opts">${e.w.map((w,j)=>`<button onclick="applyAdj(${j})">Satz ${j+1}: ${fmt(w)} → ${fmt(Math.max(0,Math.round((w+adj.d*0.5)*10)/10))}</button>`).join('')}<button class="ghost" style="margin-left:auto" onclick="adj=null;render()">Fertig</button></div></div>`;
+      h+=`<div class="ex" ${st} data-i="${i}"><div class="nm"><span class="nmt">${esc(e.name)}</span></div><div class="opts">${e.w.map((w,j)=>`<button onclick="applyAdj(${j})">${w===0?'Körper':fmt(w)}</button>`).join('')}<button class="ghost" style="margin-left:auto" onclick="adj=null;render()">Fertig</button></div></div>`;
     }else{
       h+=`<div class="ex tap ${done?'done':''}" ${st} data-i="${i}" oncontextmenu="return false" onpointerdown="pdown(event,${i})" onpointermove="pmove(event)" onpointerup="pup(event)" onpointercancel="pcancel()"><div class="view">${info}<div class="side">${miniFig(e)}<button class="pen" aria-label="Bearbeiten" onclick="edit(${i})">✎</button></div></div></div>`;
     }
