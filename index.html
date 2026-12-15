@@ -40,11 +40,10 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .info{flex:1;min-width:0}
 .nm{font-weight:800;display:flex;align-items:center;gap:8px;min-width:0}
 .nmt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.dots{display:flex;gap:4px;flex:none}
-.dot{width:12px;height:12px;border-radius:50%;background:var(--acc);display:block}
+.dots{display:flex;gap:3px;flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--acc);display:block}
 .nums{display:grid;grid-template-columns:48px repeat(var(--cols,3),var(--cw,46px));margin-top:3px;font-size:13px;color:var(--mute)}
 .nums .rp{color:var(--ink);font-weight:700}
-.legend{padding:0 0 2px 14px;font-size:11px;margin-top:4px}
 .ask{font-size:13px;margin:6px 0}
 .opts{display:flex;gap:6px;flex-wrap:wrap}
 .opts button{padding:7px 10px;font-size:13px}
@@ -52,8 +51,7 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .side{display:flex;align-items:center;gap:8px}
 svg.mini{width:auto;margin:-8px 0;flex:none;pointer-events:none}
 svg.mini.u{height:42px}
-svg.mini.ul{height:46px}
-svg.mini.ll{height:46px}
+svg.mini.l{height:52px}
 .mini .n{fill:var(--bg);stroke:var(--line);stroke-width:1.6}
 .body .ln,.mini .ln{stroke:var(--card);stroke-width:1;fill:none;pointer-events:none}
 .mini .reg{fill:var(--mute);fill-opacity:.22}
@@ -174,7 +172,7 @@ function applyAdj(j){
   const a=adj;if(!a)return;
   const e=db.ex[a.i];
   e.w[j]=Math.max(0,Math.round((e.w[j]+a.d*0.5)*10)/10);
-  adj=null;relog(a.i);buzz(15);save();render();
+  relog(a.i);buzz(15);save();render();
 }
 function pdown(ev,i){
   if(ev.target.closest('.pen'))return;
@@ -308,11 +306,8 @@ function bodyFig(i,e){
 function miniFig(e){
   if(!e.region)return '';
   const s=shapes(n=>`class="reg${e.region===n?' sel':''}"`);
-  let vb,cls;
-  if(UPPER.includes(e.region)){vb='6 0 88 102';cls='u'}
-  else if(e.region==='Unterschenkel'){vb='6 140 88 90';cls='ll'}
-  else{vb='6 96 88 78';cls='ul'}
-  return `<svg class="mini ${cls}" viewBox="${vb}" role="img" aria-label="${esc(e.region)}">${e.side==='b'?s.back:s.front}</svg>`;
+  const up=UPPER.includes(e.region);
+  return `<svg class="mini ${up?'u':'l'}" viewBox="${up?'6 0 88 102':'6 96 88 132'}" role="img" aria-label="${esc(e.region)}">${e.side==='b'?s.back:s.front}</svg>`;
 }
 
 /* ---------- Training ---------- */
@@ -320,7 +315,7 @@ function viewTrain(){
   const MAXS=Math.max(1,...db.ex.map(e=>e.sets));
   const cw=Math.min(46,Math.floor(190/(MAXS+1)));
   const vars=`--cols:${MAXS};--cw:${cw}px`;
-  let h=db.ex.length?`<div class="legend nums" style="${vars}"><span>Wdh.</span><span style="grid-column:2 / span ${MAXS}">• kg je Satz</span></div>`:'';
+  let h='';
   db.ex.forEach((e,i)=>{
     const done=isDone(e);
     const st=`style="--p:${done?100:0}%;${vars}"`;
@@ -336,7 +331,7 @@ function viewTrain(){
        +bodyFig(i,e)
        +`<div class="row" style="margin-top:8px"><button onclick="editI=null;render()">Fertig</button><button class="del" style="margin-left:auto" onclick="delEx(${i})">Löschen</button></div></div>`;
     }else if(adj&&adj.i===i){
-      h+=`<div class="ex" ${st} data-i="${i}"><div class="nm"><span class="nmt">${esc(e.name)}</span></div><div class="ask">Welcher Satz soll um 0,5 kg ${adj.d>0?'erhöht':'abgesenkt'} werden?</div><div class="opts">${e.w.map((w,j)=>`<button onclick="applyAdj(${j})">Satz ${j+1}: ${fmt(w)} → ${fmt(Math.max(0,Math.round((w+adj.d*0.5)*10)/10))}</button>`).join('')}<button class="ghost" onclick="adj=null;render()">Abbrechen</button></div></div>`;
+      h+=`<div class="ex" ${st} data-i="${i}"><div class="nm"><span class="nmt">${esc(e.name)}</span></div><div class="ask">Welcher Satz soll um 0,5 kg ${adj.d>0?'erhöht':'abgesenkt'} werden?</div><div class="opts">${e.w.map((w,j)=>`<button onclick="applyAdj(${j})">Satz ${j+1}: ${fmt(w)} → ${fmt(Math.max(0,Math.round((w+adj.d*0.5)*10)/10))}</button>`).join('')}<button class="ghost" style="margin-left:auto" onclick="adj=null;render()">Fertig</button></div></div>`;
     }else{
       h+=`<div class="ex tap ${done?'done':''}" ${st} data-i="${i}" oncontextmenu="return false" onpointerdown="pdown(event,${i})" onpointermove="pmove(event)" onpointerup="pup(event)" onpointercancel="pcancel()"><div class="view">${info}<div class="side">${miniFig(e)}<button class="pen" aria-label="Bearbeiten" onclick="edit(${i})">✎</button></div></div></div>`;
     }
