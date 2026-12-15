@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <title>Hantel</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1511">
+<meta name="theme-color" content="#17202b">
 <style>
-:root{--bg:#eaf1ec;--card:#fff;--ink:#14221a;--mute:#5e7266;--line:#d3dfd7;--acc:#1b8043;--onacc:#fff;--hr:#c62828}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1511;--card:#17221b;--ink:#ecf3ee;--mute:#8fa597;--line:#263329;--acc:#4fd68a;--onacc:#06130b;--hr:#ff6b6b}}
+:root{--bg:#e8eaed;--card:#fff;--ink:#17202b;--mute:#667085;--line:#d5d9e0;--acc:#1f4fd8;--onacc:#fff;--hr:#d7263d}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#eef1f5;--mute:#93a0b2;--line:#2b3441;--acc:#7da0ff;--onacc:#0b1220;--hr:#ff5b6e}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(68px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
@@ -30,18 +30,17 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .sw input:checked+span{background:var(--acc)}
 .sw input:checked+span::after{transform:translateX(16px);background:var(--onacc)}
 .sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
-.ex{background:var(--card);border-radius:10px;padding:7px 8px 7px 10px;margin:0 0 5px;border-left:4px solid var(--acc);position:relative}
-.ex.done{opacity:.5}
-.ex.drag{z-index:5;opacity:1;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.ex{background:var(--card);border-radius:10px;padding:9px 8px 9px 10px;margin:0 0 5px;border-left:4px solid var(--acc);position:relative;overflow:hidden}
+.ex::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:var(--acc);opacity:.24;pointer-events:none;transition:width .2s}
+.ex>*{position:relative}
+.ex.tap{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.ex.done .info{opacity:.65}
+.ex.drag{z-index:5;overflow:visible;box-shadow:0 6px 18px rgba(0,0,0,.28)}
 .view{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .info{flex:1;min-width:0}
 .nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sub{color:var(--mute);font-size:13px}
-.right{display:flex;align-items:center;gap:10px}
-.chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-.chip{width:32px;height:32px;padding:0;background:transparent;color:var(--mute);border:1.5px solid var(--line);border-radius:8px}
-.chip.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
-.pen{width:32px;height:32px;padding:0;background:transparent;color:var(--mute);font-size:17px}
+.pen{width:36px;height:36px;margin:-6px 0;padding:0;background:transparent;color:var(--mute);font-size:17px}
 .grip{width:40px;height:40px;margin:-4px 0;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--mute);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .r2{display:flex;align-items:center;gap:5px;margin-top:6px;color:var(--mute);font-size:12px;flex-wrap:wrap}
 .r2 input{width:60px;text-align:center}
@@ -89,7 +88,8 @@ let db=null;
 try{db=JSON.parse(localStorage.getItem('hantel')||'null')}catch(e){}
 db=db||{};db.ex=(db.ex||[]).map(mig);db.logs=db.logs||[];db.active=db.active||null;delete db.plans;
 const save=()=>{try{localStorage.setItem('hantel',JSON.stringify(db))}catch(e){alert('Speichern fehlgeschlagen.')}};
-let tab='today',editI=null,reorder=false,drag=null,met='top';
+let tab='today',editI=null,reorder=false,drag=null,met='top',pr=null;
+const buzz=ms=>{if(navigator.vibrate)navigator.vibrate(ms)};
 
 function setF(i,k,v){
   const e=db.ex[i];
@@ -116,15 +116,36 @@ function chg(i,d){
   if(db.active){db.active.sets=db.active.sets.filter(s=>!(s.ex===e.name&&s.i>=e.sets));if(!db.active.sets.length)db.active=null}
   save();render();
 }
-function tog(i,j){
+
+/* ---------- Sätze zählen: Tippen = +1, lange drücken = −1 ---------- */
+function addSet(i){
   const e=db.ex[i];
+  const n=db.active?db.active.sets.filter(s=>s.ex===e.name).length:0;
+  if(n>=e.sets)return;
   if(!db.active)db.active={start:Date.now(),sets:[]};
-  const a=db.active,k=a.sets.findIndex(s=>s.ex===e.name&&s.i===j);
-  if(k>=0)a.sets.splice(k,1);
-  else a.sets.push({ex:e.name,i:j,kg:e.w[j],reps:e.reps,t:Date.now()});
-  if(!a.sets.length)db.active=null;
-  save();render();
+  db.active.sets.push({ex:e.name,i:n,kg:e.w[n],reps:e.reps,t:Date.now()});
+  buzz(15);save();render();
 }
+function undoSet(i){
+  const e=db.ex[i],a=db.active;if(!a)return;
+  let k=-1;a.sets.forEach((s,j)=>{if(s.ex===e.name)k=j});
+  if(k<0)return;
+  a.sets.splice(k,1);
+  if(!a.sets.length)db.active=null;
+  buzz(40);save();render();
+}
+function pdown(ev,i){
+  if(ev.target.closest('.pen'))return;
+  pr={i,x:ev.clientX,y:ev.clientY,tm:setTimeout(()=>{pr=null;undoSet(i)},550)};
+}
+function pmove(ev){if(pr&&Math.hypot(ev.clientX-pr.x,ev.clientY-pr.y)>10)pcancel()}
+function pcancel(){if(pr){clearTimeout(pr.tm);pr=null}}
+function pup(){
+  if(!pr)return;
+  clearTimeout(pr.tm);
+  const i=pr.i;pr=null;addSet(i);
+}
+
 function edit(i){editI=i;render()}
 function addEx(){
   db.ex.push({id:Date.now(),name:'Neue Übung',w:[20,20,20],sets:3,reps:'10-12'});
@@ -202,22 +223,20 @@ function viewTrain(){
   const sets=db.active?db.active.sets:[];
   let h='';
   db.ex.forEach((e,i)=>{
-    const n=sets.filter(x=>x.ex===e.name&&x.i<e.sets).length;
+    const n=Math.min(e.sets,sets.filter(x=>x.ex===e.name).length);
+    const p=Math.round(n/e.sets*100);
+    const done=n===e.sets;
     const wtxt=(e.w.every(x=>x===e.w[0])?fmt(e.w[0]):e.w.map(fmt).join(' / '))+' kg';
     const info=`<div class="info"><div class="nm">${esc(e.name)}</div><div class="sub">${wtxt} · ${e.sets} × ${esc(e.reps)}</div></div>`;
     if(reorder){
-      h+=`<div class="ex ${n===e.sets?'done':''}" data-i="${i}"><div class="view"><div class="grip" aria-label="Verschieben" onpointerdown="dragStart(event)" onpointermove="dragMove(event)" onpointerup="dragEnd(event)" onpointercancel="dragEnd(event)">≡</div>${info}</div></div>`;
+      h+=`<div class="ex ${done?'done':''}" style="--p:${p}%" data-i="${i}"><div class="view"><div class="grip" aria-label="Verschieben" onpointerdown="dragStart(event)" onpointermove="dragMove(event)" onpointerup="dragEnd(event)" onpointercancel="dragEnd(event)">≡</div>${info}</div></div>`;
     }else if(editI===i){
       h+=`<div class="ex"><input value="${esc(e.name)}" onchange="setF(${i},'name',this.value)">`
        +`<div class="r2"><input class="s" type="text" inputmode="text" placeholder="10-12" value="${esc(e.reps)}" onchange="setF(${i},'reps',this.value)">Wdh.<button class="sq" onclick="chg(${i},-1)">−</button><b>${e.sets}</b><button class="sq" onclick="chg(${i},1)">+</button>Sätze</div>`
        +`<div class="r2">kg je Satz:${e.w.map((w,j)=>`<span class="wp"><i>${j+1}</i><input type="number" inputmode="decimal" step="0.5" value="${w}" onchange="setW(${i},${j},this.value)"></span>`).join('')}</div>`
        +`<div class="row" style="margin-top:8px"><button onclick="editI=null;render()">Fertig</button><button class="del" style="margin-left:auto" onclick="delEx(${i})">Löschen</button></div></div>`;
     }else{
-      const chips=Array.from({length:e.sets},(_,j)=>{
-        const s=sets.find(x=>x.ex===e.name&&x.i===j);
-        return `<button class="chip ${s?'on':''}" onclick="tog(${i},${j})">${s?'✓':j+1}</button>`;
-      }).join('');
-      h+=`<div class="ex ${n===e.sets?'done':''}" data-i="${i}"><div class="view">${info}<div class="right"><div class="chips">${chips}</div><button class="pen" aria-label="Bearbeiten" onclick="edit(${i})">✎</button></div></div></div>`;
+      h+=`<div class="ex tap ${done?'done':''}" style="--p:${p}%" data-i="${i}" oncontextmenu="return false" onpointerdown="pdown(event,${i})" onpointermove="pmove(event)" onpointerup="pup(event)" onpointercancel="pcancel()"><div class="view">${info}<button class="pen" aria-label="Bearbeiten" onclick="edit(${i})">✎</button></div></div>`;
     }
   });
   h+=`<button class="ghost wide" onclick="addEx()">+ Übung hinzufügen</button>`;
@@ -245,7 +264,7 @@ function chart(pts,unit){
 function viewProg(){
   const names=[...new Set([...db.ex.map(e=>e.name),...db.logs.flatMap(l=>l.sets.map(s=>s.ex))])];
   const data=names.map(n=>({n,s:sessions(n)})).filter(x=>x.s.length);
-  if(!data.length)return `<div class="ex"><b>Noch keine Trainings</b><div class="sub">Hake im Training Sätze ab und tippe auf „Training beenden“. Danach erscheint hier der Verlauf jeder Übung.</div></div>`;
+  if(!data.length)return `<div class="ex"><b>Noch keine Trainings</b><div class="sub">Tippe im Training auf Übungen und dann auf „Training beenden“. Danach erscheint hier der Verlauf jeder Übung.</div></div>`;
   let h=`<div class="seg"><button class="${met==='top'?'on':''}" onclick="met='top';render()">Top-Gewicht</button><button class="${met==='vol'?'on':''}" onclick="met='vol';render()">Volumen</button></div>`;
   data.forEach(({n,s})=>{
     const bodyweight=s.every(p=>p.top===0);
