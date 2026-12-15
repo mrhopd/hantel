@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <title>Hantel</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#17202b">
+<meta name="theme-color" content="#0e1511">
 <style>
-:root{--bg:#e8eaed;--card:#fff;--ink:#17202b;--mute:#667085;--line:#d5d9e0;--acc:#1f4fd8;--onacc:#fff;--hr:#d7263d}
-@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#eef1f5;--mute:#93a0b2;--line:#2b3441;--acc:#7da0ff;--onacc:#0b1220;--hr:#ff5b6e}}
+:root{--bg:#eaf1ec;--card:#fff;--ink:#14221a;--mute:#5e7266;--line:#d3dfd7;--acc:#1b8043;--onacc:#fff;--hr:#c62828}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1511;--card:#17221b;--ink:#ecf3ee;--mute:#8fa597;--line:#263329;--acc:#4fd68a;--onacc:#06130b;--hr:#ff6b6b}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+body{background:var(--bg);color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(68px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
 header{display:flex;justify-content:space-between;align-items:center;padding:10px 10px 2px;max-width:560px;margin:0 auto}
 h1{font-size:22px;font-weight:900;letter-spacing:-.03em;margin:0}
+h2{font-size:15px;margin:0;font-weight:800}
 main{padding:6px 10px;max-width:560px;margin:0 auto}
 button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:8px 12px;background:var(--acc);color:var(--onacc)}
 button.ghost{background:transparent;color:var(--acc);border:1.5px solid var(--line)}
@@ -20,6 +21,7 @@ button.del{background:transparent;color:var(--hr);padding:6px 8px}
 button.wide{width:100%;margin-top:8px}
 input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .row{display:flex;gap:6px;align-items:center}
+.between{justify-content:space-between}
 .mute{color:var(--mute);font-size:12px}
 .sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
 .sw input{position:absolute;opacity:0;width:1px;height:1px}
@@ -35,7 +37,7 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .info{flex:1;min-width:0}
 .nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sub{color:var(--mute);font-size:13px}
-.right{display:flex;align-items:center;gap:4px}
+.right{display:flex;align-items:center;gap:10px}
 .chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .chip{width:32px;height:32px;padding:0;background:transparent;color:var(--mute);border:1.5px solid var(--line);border-radius:8px}
 .chip.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
@@ -50,15 +52,32 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .wp input{width:58px}
 .sq{width:28px;height:28px;padding:0;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
 .backup{margin-top:22px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:16px 0}
+nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+.seg{display:flex;gap:6px;margin:2px 0 8px}
+.seg button{flex:1;background:transparent;color:var(--mute);border:1.5px solid var(--line)}
+.seg button.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.big{font-size:20px;font-weight:800;margin-top:2px}
+.big small{font-size:12px;font-weight:700;margin-left:6px}
+.up{color:var(--acc)}.dn{color:var(--hr)}
+svg{width:100%;height:auto;display:block;margin-top:4px}
+.h3{margin:14px 0 6px}
+.log{display:flex;justify-content:space-between;align-items:center;padding:2px 0}
 </style>
 </head>
 <body>
-<header><h1>Hantel</h1><label class="sw">Reihenfolge ändern<input type="checkbox" onchange="reorder=this.checked;editI=null;render()"><span></span></label></header>
+<header><h1>Hantel</h1><label class="sw" id="swl">Reihenfolge ändern<input id="rsw" type="checkbox" onchange="reorder=this.checked;editI=null;render()"><span></span></label></header>
 <main id="app"></main>
+<nav>
+<button data-t="today" onclick="go('today')">Training</button>
+<button data-t="prog" onclick="go('prog')">Fortschritt</button>
+</nav>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt=x=>String(x).replace('.',',');
+const fmt=x=>String(Math.round(x*10)/10).replace('.',',');
+const fd=t=>new Date(t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
 function mig(e){
   if(!Array.isArray(e.w))e.w=Array.from({length:e.sets||1},()=>e.kg||0);
   while(e.w.length<e.sets)e.w.push(e.w[e.w.length-1]||0);
@@ -70,7 +89,7 @@ let db=null;
 try{db=JSON.parse(localStorage.getItem('hantel')||'null')}catch(e){}
 db=db||{};db.ex=(db.ex||[]).map(mig);db.logs=db.logs||[];db.active=db.active||null;delete db.plans;
 const save=()=>{try{localStorage.setItem('hantel',JSON.stringify(db))}catch(e){alert('Speichern fehlgeschlagen.')}};
-let editI=null,reorder=false,drag=null;
+let tab='today',editI=null,reorder=false,drag=null,met='top';
 
 function setF(i,k,v){
   const e=db.ex[i];
@@ -117,6 +136,7 @@ function finish(){
   db.logs.push({id:Date.now(),t:a.start,dur:Date.now()-a.start,sets:a.sets});
   db.active=null;save();render();
 }
+function delLog(id){if(confirm('Dieses Training löschen?')){db.logs=db.logs.filter(l=>l.id!==id);save();render()}}
 
 /* ---------- Drag and drop (Touch und Maus) ---------- */
 function dragStart(ev){
@@ -177,8 +197,8 @@ function importData(inp){
   inp.value='';
 }
 
-/* ---------- Anzeige ---------- */
-function render(){
+/* ---------- Training ---------- */
+function viewTrain(){
   const sets=db.active?db.active.sets:[];
   let h='';
   db.ex.forEach((e,i)=>{
@@ -203,7 +223,54 @@ function render(){
   h+=`<button class="ghost wide" onclick="addEx()">+ Übung hinzufügen</button>`;
   if(db.active)h+=`<button class="wide" onclick="finish()">Training beenden</button>`;
   h+=`<div class="backup"><div class="mute" style="margin-bottom:6px">Backup: Alles liegt nur auf diesem Handy.</div><div class="row"><button class="ghost" onclick="exportData()">Exportieren</button><button class="ghost" onclick="$('#imp').click()">Importieren</button><input id="imp" type="file" accept="application/json" hidden onchange="importData(this)"></div></div>`;
-  $('#app').innerHTML=h;
+  return h;
+}
+
+/* ---------- Fortschritt ---------- */
+function sessions(name){
+  const rp=s=>parseInt(s.reps)||0;
+  return db.logs.map(l=>{
+    const ss=l.sets.filter(s=>s.ex===name);
+    if(!ss.length)return null;
+    return {t:l.t,top:Math.max(...ss.map(s=>s.kg)),vol:ss.reduce((a,s)=>a+s.kg*rp(s),0),reps:ss.reduce((a,s)=>a+rp(s),0)};
+  }).filter(Boolean);
+}
+function chart(pts,unit){
+  const W=320,H=90,L=34,B=18,T=8,R=8;
+  const ys=pts.map(p=>p.y);let mn=Math.min(...ys),mx=Math.max(...ys);if(mn===mx){mn-=1;mx+=1}
+  const X=i=>L+i*(W-L-R)/(pts.length-1),Y=v=>H-B-(v-mn)*(H-B-T)/(mx-mn);
+  const d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.y).toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf in ${unit}"><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" fill="var(--acc)"/>`).join('')}<g fill="var(--mute)" font-size="10"><text x="${L-4}" y="${T+4}" text-anchor="end">${fmt(mx)}</text><text x="${L-4}" y="${H-B}" text-anchor="end">${fmt(mn)}</text><text x="${L}" y="${H-5}">${fd(pts[0].t)}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${fd(pts[pts.length-1].t)}</text></g></svg>`;
+}
+function viewProg(){
+  const names=[...new Set([...db.ex.map(e=>e.name),...db.logs.flatMap(l=>l.sets.map(s=>s.ex))])];
+  const data=names.map(n=>({n,s:sessions(n)})).filter(x=>x.s.length);
+  if(!data.length)return `<div class="ex"><b>Noch keine Trainings</b><div class="sub">Hake im Training Sätze ab und tippe auf „Training beenden“. Danach erscheint hier der Verlauf jeder Übung.</div></div>`;
+  let h=`<div class="seg"><button class="${met==='top'?'on':''}" onclick="met='top';render()">Top-Gewicht</button><button class="${met==='vol'?'on':''}" onclick="met='vol';render()">Volumen</button></div>`;
+  data.forEach(({n,s})=>{
+    const bodyweight=s.every(p=>p.top===0);
+    const key=bodyweight?'reps':met,unit=bodyweight?'Wdh.':(met==='top'?'kg':'kg Volumen');
+    const pts=s.map(p=>({t:p.t,y:p[key]}));
+    const last=pts[pts.length-1].y,first=pts[0].y,dlt=last-first;
+    const cls=dlt>0?'up':dlt<0?'dn':'';
+    h+=`<div class="ex"><div class="row between"><b>${esc(n)}</b><span class="mute">${s.length} ${s.length===1?'Training':'Trainings'}</span></div>`
+     +`<div class="big">${fmt(last)} ${unit}`+(pts.length>1?`<small class="${cls}">${dlt>0?'+':''}${fmt(dlt)} seit ${fd(pts[0].t)}</small>`:'')+`</div>`
+     +(pts.length>1?chart(pts,unit):`<div class="sub">Erst ein Training. Ab dem zweiten gibt es eine Kurve.</div>`)
+     +`</div>`;
+  });
+  h+=`<h2 class="h3">Letzte Trainings</h2><div class="ex">`+db.logs.slice(-10).reverse().map(l=>`<div class="log"><span>${new Date(l.t).toLocaleDateString('de-DE')} <span class="mute">${l.sets.length} Sätze</span></span><button class="del" onclick="delLog(${l.id})">Löschen</button></div>`).join('')+`</div>`;
+  return h;
+}
+
+/* ---------- Anzeige ---------- */
+function go(t){
+  tab=t;reorder=false;editI=null;$('#rsw').checked=false;
+  render();scrollTo(0,0);
+}
+function render(){
+  $('#app').innerHTML=tab==='today'?viewTrain():viewProg();
+  $('#swl').style.display=tab==='today'?'flex':'none';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 render();
