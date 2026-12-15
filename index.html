@@ -33,17 +33,27 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .ex{background:var(--card);border-radius:10px;padding:9px 8px 9px 10px;margin:0 0 5px;border-left:4px solid var(--acc);position:relative;overflow:hidden}
 .ex::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:var(--acc);opacity:.24;pointer-events:none;transition:width .2s}
 .ex>*{position:relative}
-.ex.tap{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.ex.tap{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .ex.done .info{opacity:.65}
 .ex.drag{z-index:5;overflow:visible;box-shadow:0 6px 18px rgba(0,0,0,.28)}
 .view{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .info{flex:1;min-width:0}
-.nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm{font-weight:800;display:flex;align-items:center;gap:8px;min-width:0}
+.nmt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dots{display:flex;gap:4px;flex:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc);display:block}
+.nums{display:grid;grid-template-columns:48px repeat(var(--cols,3),var(--cw,46px));margin-top:3px;font-size:13px;color:var(--mute)}
+.nums .rp{color:var(--ink);font-weight:700}
+.legend{padding:0 0 2px 14px;font-size:11px;margin-top:4px}
+.ask{font-size:13px;margin:6px 0}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opts button{padding:7px 10px;font-size:13px}
 .sub{color:var(--mute);font-size:13px}
 .side{display:flex;align-items:center;gap:8px}
 svg.mini{width:auto;margin:-8px 0;flex:none;pointer-events:none}
 svg.mini.u{height:42px}
-svg.mini.l{height:52px}
+svg.mini.ul{height:46px}
+svg.mini.ll{height:46px}
 .mini .n{fill:var(--bg);stroke:var(--line);stroke-width:1.6}
 .body .ln,.mini .ln{stroke:var(--card);stroke-width:1;fill:none;pointer-events:none}
 .mini .reg{fill:var(--mute);fill-opacity:.22}
@@ -106,7 +116,7 @@ let db=null;
 try{db=JSON.parse(localStorage.getItem('hantel')||'null')}catch(e){}
 db=db||{};db.ex=(db.ex||[]).map(mig);db.logs=db.logs||[];db.active=db.active||null;delete db.plans;
 const save=()=>{try{localStorage.setItem('hantel',JSON.stringify(db))}catch(e){alert('Speichern fehlgeschlagen.')}};
-let tab='today',editI=null,reorder=false,drag=null,met='top',pr=null;
+let tab='today',editI=null,reorder=false,drag=null,met='top',sw=null,adj=null;
 const buzz=ms=>{if(navigator.vibrate)navigator.vibrate(ms)};
 save();
 
@@ -118,14 +128,14 @@ function setF(i,k,v){
     e.name=v;
   }else{
     const r=String(v).replace(/[–—]/g,'-').replace(/\s/g,'');
-    if(/^\d+(-\d+)?$/.test(r))e.reps=r;
+    if(/^\d+(-\d+)?$/.test(r)){e.reps=r;relog(i)}
     else{render();return}
   }
   save();
 }
 function setW(i,j,v){
   db.ex[i].w[j]=parseFloat(String(v).replace(',','.'))||0;
-  save();
+  relog(i);save();
 }
 function setReg(i,n,sd){
   const e=db.ex[i];
@@ -138,38 +148,54 @@ function chg(i,d){
   if(n===e.sets)return;
   if(n>e.sets)e.w.push(e.w[e.w.length-1]??0);else e.w.length=n;
   e.sets=n;
-  if(db.active){db.active.sets=db.active.sets.filter(s=>!(s.ex===e.name&&s.i>=e.sets));if(!db.active.sets.length)db.active=null}
+  relog(i);
   save();render();
 }
 
-/* ---------- Sätze zählen: Tippen = +1, lange drücken = −1 ---------- */
-function addSet(i){
+/* ---------- Erledigt (Tippen) und Gewicht ändern (Wischen) ---------- */
+const isDone=e=>!!(db.active&&db.active.sets.some(s=>s.ex===e.name));
+function logEx(i){
   const e=db.ex[i];
-  const n=db.active?db.active.sets.filter(s=>s.ex===e.name).length:0;
-  if(n>=e.sets)return;
   if(!db.active)db.active={start:Date.now(),sets:[]};
-  db.active.sets.push({ex:e.name,i:n,kg:e.w[n],reps:e.reps,t:Date.now()});
+  db.active.sets=db.active.sets.filter(s=>s.ex!==e.name);
+  e.w.forEach((kg,j)=>db.active.sets.push({ex:e.name,i:j,kg,reps:e.reps,t:Date.now()}));
+}
+function unlogEx(i){
+  const a=db.active;if(!a)return;
+  a.sets=a.sets.filter(s=>s.ex!==db.ex[i].name);
+  if(!a.sets.length)db.active=null;
+}
+function relog(i){if(isDone(db.ex[i]))logEx(i)}
+function toggleDone(i){
+  if(isDone(db.ex[i]))unlogEx(i);else logEx(i);
   buzz(15);save();render();
 }
-function undoSet(i){
-  const e=db.ex[i],a=db.active;if(!a)return;
-  let k=-1;a.sets.forEach((s,j)=>{if(s.ex===e.name)k=j});
-  if(k<0)return;
-  a.sets.splice(k,1);
-  if(!a.sets.length)db.active=null;
-  buzz(40);save();render();
+function applyAdj(j){
+  const a=adj;if(!a)return;
+  const e=db.ex[a.i];
+  e.w[j]=Math.max(0,Math.round((e.w[j]+a.d*0.5)*10)/10);
+  adj=null;relog(a.i);buzz(15);save();render();
 }
 function pdown(ev,i){
   if(ev.target.closest('.pen'))return;
-  pr={i,x:ev.clientX,y:ev.clientY,tm:setTimeout(()=>{pr=null;undoSet(i)},550)};
+  sw={i,x:ev.clientX,y:ev.clientY,dx:0,sw:false,el:ev.currentTarget};
+  try{ev.currentTarget.setPointerCapture(ev.pointerId)}catch(e){}
 }
-function pmove(ev){if(pr&&Math.hypot(ev.clientX-pr.x,ev.clientY-pr.y)>10)pcancel()}
-function pcancel(){if(pr){clearTimeout(pr.tm);pr=null}}
+function pmove(ev){
+  if(!sw)return;
+  const dx=ev.clientX-sw.x,dy=ev.clientY-sw.y;
+  if(!sw.sw&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5)sw.sw=true;
+  if(sw.sw){sw.dx=dx;sw.el.style.transform='translateX('+Math.max(-60,Math.min(60,dx*.6))+'px)'}
+  else if(Math.abs(dy)>10)sw=null;
+}
 function pup(){
-  if(!pr)return;
-  clearTimeout(pr.tm);
-  const i=pr.i;pr=null;addSet(i);
+  if(!sw)return;
+  const s=sw;sw=null;
+  s.el.style.transform='';
+  if(s.sw){if(Math.abs(s.dx)>=70){adj={i:s.i,d:s.dx<0?1:-1};render()}}
+  else toggleDone(s.i);
 }
+function pcancel(){if(sw){sw.el.style.transform='';sw=null}}
 
 function edit(i){editI=i;render()}
 function addEx(){
@@ -282,22 +308,26 @@ function bodyFig(i,e){
 function miniFig(e){
   if(!e.region)return '';
   const s=shapes(n=>`class="reg${e.region===n?' sel':''}"`);
-  const up=UPPER.includes(e.region);
-  return `<svg class="mini ${up?'u':'l'}" viewBox="${up?'6 0 88 102':'6 96 88 132'}" role="img" aria-label="${esc(e.region)}">${e.side==='b'?s.back:s.front}</svg>`;
+  let vb,cls;
+  if(UPPER.includes(e.region)){vb='6 0 88 102';cls='u'}
+  else if(e.region==='Unterschenkel'){vb='6 140 88 90';cls='ll'}
+  else{vb='6 96 88 78';cls='ul'}
+  return `<svg class="mini ${cls}" viewBox="${vb}" role="img" aria-label="${esc(e.region)}">${e.side==='b'?s.back:s.front}</svg>`;
 }
 
 /* ---------- Training ---------- */
 function viewTrain(){
-  const sets=db.active?db.active.sets:[];
-  let h='';
+  const MAXS=Math.max(1,...db.ex.map(e=>e.sets));
+  const cw=Math.min(46,Math.floor(190/(MAXS+1)));
+  const vars=`--cols:${MAXS};--cw:${cw}px`;
+  let h=db.ex.length?`<div class="legend nums" style="${vars}"><span>Wdh.</span><span style="grid-column:2 / span ${MAXS}">• kg je Satz</span></div>`:'';
   db.ex.forEach((e,i)=>{
-    const n=Math.min(e.sets,sets.filter(x=>x.ex===e.name).length);
-    const p=Math.round(n/e.sets*100);
-    const done=n===e.sets;
-    const wtxt=(e.w.every(x=>x===e.w[0])?fmt(e.w[0]):e.w.map(fmt).join(' / '))+' kg';
-    const info=`<div class="info"><div class="nm">${esc(e.name)}</div><div class="sub">${wtxt} · ${e.sets} × ${esc(e.reps)}</div></div>`;
+    const done=isDone(e);
+    const st=`style="--p:${done?100:0}%;${vars}"`;
+    const dots=Array.from({length:e.sets},()=>'<i class="dot"></i>').join('');
+    const info=`<div class="info"><div class="nm"><span class="nmt">${esc(e.name)}</span><span class="dots">${dots}</span></div><div class="nums"><span class="rp">${esc(e.reps)}</span>${e.w.map(w=>`<span>• ${fmt(w)}</span>`).join('')}</div></div>`;
     if(reorder){
-      h+=`<div class="ex ${done?'done':''}" style="--p:${p}%" data-i="${i}"><div class="view"><div class="grip" aria-label="Verschieben" onpointerdown="dragStart(event)" onpointermove="dragMove(event)" onpointerup="dragEnd(event)" onpointercancel="dragEnd(event)">≡</div>${info}${miniFig(e)}</div></div>`;
+      h+=`<div class="ex ${done?'done':''}" ${st} data-i="${i}"><div class="view"><div class="grip" aria-label="Verschieben" onpointerdown="dragStart(event)" onpointermove="dragMove(event)" onpointerup="dragEnd(event)" onpointercancel="dragEnd(event)">≡</div>${info}${miniFig(e)}</div></div>`;
     }else if(editI===i){
       h+=`<div class="ex"><input value="${esc(e.name)}" onchange="setF(${i},'name',this.value)">`
        +`<div class="r2"><input class="s" type="text" inputmode="text" placeholder="10-12" value="${esc(e.reps)}" onchange="setF(${i},'reps',this.value)">Wdh.<button class="sq" onclick="chg(${i},-1)">−</button><b>${e.sets}</b><button class="sq" onclick="chg(${i},1)">+</button>Sätze</div>`
@@ -305,8 +335,10 @@ function viewTrain(){
        +`<div class="mute" style="margin-top:10px;text-align:center">Körperregion: <span style="color:var(--ink);font-weight:700">${e.region?esc(e.region):'Tippe auf den Körper'}</span></div>`
        +bodyFig(i,e)
        +`<div class="row" style="margin-top:8px"><button onclick="editI=null;render()">Fertig</button><button class="del" style="margin-left:auto" onclick="delEx(${i})">Löschen</button></div></div>`;
+    }else if(adj&&adj.i===i){
+      h+=`<div class="ex" ${st} data-i="${i}"><div class="nm"><span class="nmt">${esc(e.name)}</span></div><div class="ask">Welcher Satz soll um 0,5 kg ${adj.d>0?'erhöht':'abgesenkt'} werden?</div><div class="opts">${e.w.map((w,j)=>`<button onclick="applyAdj(${j})">Satz ${j+1}: ${fmt(w)} → ${fmt(Math.max(0,Math.round((w+adj.d*0.5)*10)/10))}</button>`).join('')}<button class="ghost" onclick="adj=null;render()">Abbrechen</button></div></div>`;
     }else{
-      h+=`<div class="ex tap ${done?'done':''}" style="--p:${p}%" data-i="${i}" oncontextmenu="return false" onpointerdown="pdown(event,${i})" onpointermove="pmove(event)" onpointerup="pup(event)" onpointercancel="pcancel()"><div class="view">${info}<div class="side">${miniFig(e)}<button class="pen" aria-label="Bearbeiten" onclick="edit(${i})">✎</button></div></div></div>`;
+      h+=`<div class="ex tap ${done?'done':''}" ${st} data-i="${i}" oncontextmenu="return false" onpointerdown="pdown(event,${i})" onpointermove="pmove(event)" onpointerup="pup(event)" onpointercancel="pcancel()"><div class="view">${info}<div class="side">${miniFig(e)}<button class="pen" aria-label="Bearbeiten" onclick="edit(${i})">✎</button></div></div></div>`;
     }
   });
   h+=`<button class="ghost wide" onclick="addEx()">+ Übung hinzufügen</button>`;
@@ -352,7 +384,7 @@ function viewProg(){
 
 /* ---------- Anzeige ---------- */
 function go(t){
-  tab=t;reorder=false;editI=null;$('#rsw').checked=false;
+  tab=t;reorder=false;editI=null;adj=null;$('#rsw').checked=false;
   render();scrollTo(0,0);
 }
 function render(){
