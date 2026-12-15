@@ -32,14 +32,7 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .ex{background:var(--card);border-radius:6px;padding:9px 8px 9px 10px;margin:0 0 5px;position:relative;overflow:hidden}
 .ex>*{position:relative}
 .ex.tap{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.ex.done{background:var(--acc);color:#000}
-.ex.done .nm{color:#000}
-.ex.done .dot{background:#000}
-.ex.done .pen,.ex.done .grip{color:#000}
-.ex.done .mini .n{fill:rgba(0,0,0,.22);stroke:rgba(0,0,0,.5)}
-.ex.done .mini .reg{fill:#000;fill-opacity:.18}
-.ex.done .mini .reg.sel{fill:#000;fill-opacity:1}
-.ex.done .mini .ln{stroke:var(--acc)}
+.ex.done{background:#4a3e1a;box-shadow:inset 0 0 0 1px rgba(255,196,64,.25)}
 .ex.drag{z-index:5;overflow:visible;box-shadow:0 6px 18px rgba(0,0,0,.28)}
 .view{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .info{flex:1;min-width:0}
@@ -50,10 +43,11 @@ input{font:inherit;padding:7px 8px;border-radius:8px;border:1.5px solid var(--li
 .pills{display:flex;align-items:center;gap:4px;margin-top:3px;overflow:hidden}
 .pill{padding:0 8px;border-radius:99px;font-size:12px;line-height:17px;border:1px solid rgba(255,176,0,.5);color:var(--acc);white-space:nowrap;flex:none}
 .pill.r{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:800}
-.ex.done .pill{border-color:rgba(0,0,0,.45);color:#000}
-.ex.done .pill.r{background:#000;border-color:#000;color:var(--acc)}
-.opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.opts button{padding:7px 10px;font-size:13px}
+.opts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.adjcol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:46px}
+.adjcol .sq{width:46px;height:30px;font-size:18px}
+.adjv{font-size:13px;font-weight:700;color:var(--acc)}
+.opts>button{padding:7px 14px;font-size:13px}
 .sub{color:var(--mute);font-size:13px}
 .side{display:flex;align-items:center;gap:8px}
 svg.mini{width:auto;margin:-8px 0;flex:none;pointer-events:none}
@@ -175,10 +169,10 @@ function toggleDone(i){
   if(isDone(db.ex[i]))unlogEx(i);else logEx(i);
   buzz(15);save();render();
 }
-function applyAdj(j){
+function applyAdj(j,d){
   const a=adj;if(!a)return;
   const e=db.ex[a.i];
-  e.w[j]=Math.max(0,Math.round((e.w[j]+a.d*0.5)*10)/10);
+  e.w[j]=Math.max(0,Math.round((e.w[j]+d*0.5)*10)/10);
   relog(a.i);buzz(15);save();render();
 }
 function pdown(ev,i){
@@ -190,14 +184,14 @@ function pmove(ev){
   if(!sw)return;
   const dx=ev.clientX-sw.x,dy=ev.clientY-sw.y;
   if(!sw.sw&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5)sw.sw=true;
-  if(sw.sw){sw.dx=dx;sw.el.style.transform='translateX('+Math.max(-60,Math.min(60,dx*.6))+'px)'}
+  if(sw.sw){sw.dx=dx;sw.el.style.transform=dx<0?'translateX('+Math.max(-60,dx*.6)+'px)':''}
   else if(Math.abs(dy)>10)sw=null;
 }
 function pup(){
   if(!sw)return;
   const s=sw;sw=null;
   s.el.style.transform='';
-  if(s.sw){if(Math.abs(s.dx)>=70){adj={i:s.i,d:s.dx<0?1:-1};render()}}
+  if(s.sw){if(s.dx<=-70){adj={i:s.i};render()}}
   else toggleDone(s.i);
 }
 function pcancel(){if(sw){sw.el.style.transform='';sw=null}}
@@ -340,7 +334,7 @@ function viewTrain(){
        +bodyFig(i,e)
        +`<div class="row" style="margin-top:8px"><button onclick="editI=null;render()">Fertig</button><button class="del" style="margin-left:auto" onclick="delEx(${i})">Löschen</button></div></div>`;
     }else if(adj&&adj.i===i){
-      h+=`<div class="ex" ${st} data-i="${i}"><div class="nm"><span class="nmt">${esc(e.name)}</span></div><div class="opts">${e.w.map((w,j)=>`<button onclick="applyAdj(${j})">${w===0?'Körper':fmt(w)}</button>`).join('')}<button class="ghost" style="margin-left:auto" onclick="adj=null;render()">Fertig</button></div></div>`;
+      h+=`<div class="ex" ${st} data-i="${i}"><div class="nm"><span class="nmt">${esc(e.name)}</span></div><div class="opts">${e.w.map((w,j)=>`<div class="adjcol"><button class="sq" aria-label="Erhöhen" onclick="applyAdj(${j},1)">+</button><div class="adjv">${w===0?'Körper':fmt(w)}</div><button class="sq" aria-label="Reduzieren" onclick="applyAdj(${j},-1)">−</button></div>`).join('')}<button class="ghost" style="margin-left:auto;align-self:center" onclick="adj=null;render()">Fertig</button></div></div>`;
     }else{
       h+=`<div class="ex tap ${done?'done':''}" ${st} data-i="${i}" oncontextmenu="return false" onpointerdown="pdown(event,${i})" onpointermove="pmove(event)" onpointerup="pup(event)" onpointercancel="pcancel()"><div class="view">${info}<div class="side">${miniFig(e)}<button class="pen" aria-label="Bearbeiten" onclick="edit(${i})">✎</button></div></div></div>`;
     }
