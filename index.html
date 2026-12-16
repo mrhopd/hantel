@@ -78,11 +78,11 @@ svg.mini.l{height:52px}
 .tile.done{background:#3c3419;box-shadow:inset 0 0 0 1px rgba(222,161,47,.22)}
 .tile.sel{box-shadow:inset 0 0 0 2px var(--acc)}
 .tile.drag{z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:.96}
-.tile .top{display:flex;align-items:flex-start;min-height:46px}
+.tile .top{display:flex;align-items:flex-start;min-height:56px}
 .tile svg.mini{margin:0}
-.tile svg.mini.u,.tile svg.mini.l{height:46px}
-.tile .tn{font-size:11px;font-weight:700;text-transform:uppercase;line-height:1.15;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:25px}
-.tile .dots{margin:3px 0 0}
+.tile svg.mini.u,.tile svg.mini.l{height:56px}
+.tile .tn{font-size:11px;font-weight:700;text-transform:uppercase;line-height:1.15;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:auto}
+.tile .dots{position:absolute;top:10px;right:9px;margin:0;flex-wrap:wrap;justify-content:flex-end;max-width:46px}
 .tile .dot{width:7px;height:7px}
 .tile .pills{gap:3px;margin-top:4px}
 .tile .pill{font-size:10px;padding:0 5px}
@@ -405,7 +405,7 @@ function tileHtml(e,i){
   const bw=e.w.every(w=>w===0);
   const pills=bw?'<span class="pill">Körper</span>':e.w.map(w=>`<span class="pill">${w===0?'Körper':fmt(w)}</span>`).join('');
   const sel=(editI===i||(adj&&adj.i===i))?' sel':'';
-  const body=`<div class="top">${miniFig(e)||'<span></span>'}</div><div class="tn">${esc(e.name)}</div><div class="dots">${dots}</div><div class="pills"><span class="pill r">${esc(e.reps)}</span>${pills}</div>`;
+  const body=`<div class="top">${miniFig(e)||'<span></span>'}</div><div class="dots">${dots}</div><div class="tn">${esc(e.name)}</div><div class="pills"><span class="pill r">${esc(e.reps)}</span>${pills}</div>`;
   if(reorder)return `<div class="tile mv${done?' done':''}" data-i="${i}" onpointerdown="dragStart(event)" onpointermove="dragMove(event)" onpointerup="dragEnd(event)" onpointercancel="dragEnd(event)">${body}</div>`;
   const bg=`<div class="bg"><span class="icL">${IC_BELL}</span><span class="icR">${IC_PEN}</span></div>`;
   if(editI===i)return `<div class="cell">${bg}<div class="tile${done?' done':''}${sel}" data-i="${i}">${body}</div></div>`;
