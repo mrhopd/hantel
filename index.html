@@ -274,7 +274,7 @@ function importData(inp){
 }
 function backupBlock(){
   const d=new Date(db.lastBackup).toLocaleDateString('de-DE');
-  return `<div class="backup"><div class="mute" style="margin-bottom:6px">Backup: Alles liegt nur auf diesem Handy. Letztes Backup: ${d}.</div><div class="row"><button class="ghost" onclick="shareBackup()">Teilen</button><button class="ghost" onclick="exportData()">Exportieren</button><button class="ghost" onclick="$('#imp').click()">Importieren</button><input id="imp" type="file" accept="application/json" hidden onchange="importData(this)"></div></div>`;
+  return `<div class="backup"><div class="mute" style="margin-bottom:6px">Backup: Alles liegt nur auf diesem Handy. Letztes Backup: ${d}.</div><div class="row"><button class="ghost" onclick="shareBackup()">Teilen</button><button class="ghost" onclick="exportData()">Exportieren</button><button class="ghost" onclick="$('#imp').click()">Importieren</button><input id="imp" type="file" hidden onchange="importData(this)"></div></div>`;
 }
 const DAY=864e5;
 function needBackup(){
@@ -290,11 +290,12 @@ function backupBanner(){
 function markBackup(){db.lastBackup=Date.now();db.snooze=0;save();render()}
 function snoozeBackup(){db.snooze=Date.now()+3*DAY;save();render()}
 async function shareBackup(){
-  const name='hantel-backup-'+new Date().toISOString().slice(0,10)+'.json';
-  const file=new File([JSON.stringify(db)],name,{type:'application/json'});
+  // Android-Chrome erlaubt zum Teilen nur bestimmte Dateitypen (.json gehört nicht dazu), daher als Textdatei
+  const name='hantel-backup-'+new Date().toISOString().slice(0,10)+'.txt';
+  const file=new File([JSON.stringify(db)],name,{type:'text/plain'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:'Hantel Backup'});markBackup()}
-    catch(e){if(e.name!=='AbortError')alert('Teilen fehlgeschlagen.')}
+    catch(e){if(e.name!=='AbortError')alert('Teilen fehlgeschlagen ('+e.name+'). Nutze stattdessen Exportieren.')}
   }else exportData();
 }
 
