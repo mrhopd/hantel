@@ -72,23 +72,29 @@ svg.mini.l{height:52px}
 .sq{width:28px;height:28px;padding:0;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
 .backup{margin-top:22px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.tile{background:var(--card);border-radius:12px;padding:8px;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1/1.25;min-width:0;position:relative;overflow:hidden}
+.tile{background:var(--card);border-radius:12px;padding:8px;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;min-width:0;position:relative;overflow:hidden}
 .tile.tap{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .tile.mv{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline:1px dashed var(--line)}
-.tile.mv .pen{display:none}
 .tile.done{background:#3c3419;box-shadow:inset 0 0 0 1px rgba(222,161,47,.22)}
 .tile.sel{box-shadow:inset 0 0 0 2px var(--acc)}
 .tile.drag{z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:.96}
-.tile .top{display:flex;align-items:flex-start;min-height:30px}
+.tile .top{display:flex;align-items:flex-start;min-height:46px}
 .tile svg.mini{margin:0}
-.tile svg.mini.u{height:46px}
-.tile svg.mini.l{height:52px}
-.tile .pen{position:absolute;top:2px;right:2px;margin:0;width:34px;height:34px}
-.tile .tn{font-size:11px;font-weight:700;text-transform:uppercase;line-height:1.15;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.tile .dots{margin:4px 0 0}
+.tile svg.mini.u,.tile svg.mini.l{height:46px}
+.tile .tn{font-size:11px;font-weight:700;text-transform:uppercase;line-height:1.15;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:25px}
+.tile .dots{margin:3px 0 0}
 .tile .dot{width:7px;height:7px}
-.tile .pills{gap:3px;margin-top:5px}
+.tile .pills{gap:3px;margin-top:4px}
 .tile .pill{font-size:10px;padding:0 5px}
+.cell{position:relative;overflow:hidden;border-radius:12px;display:flex;min-width:0}
+.cell .tile{flex:1;z-index:1}
+.cell .bg{position:absolute;inset:0;background:var(--acc);display:none;align-items:center;padding:0 14px}
+.cell[data-dir="l"] .bg{display:flex;justify-content:flex-end}
+.cell[data-dir="l"] .icR{display:none}
+.cell[data-dir="r"] .bg{display:flex;justify-content:flex-start}
+.cell[data-dir="r"] .icL{display:none}
+.bg svg{display:block;stroke:var(--onacc);opacity:.65;transition:transform .1s,opacity .1s}
+.cell.go .bg svg{opacity:1;transform:scale(1.15)}
 svg.body{height:220px;width:100%;margin:4px 0 0}
 .body .n{fill:var(--bg);stroke:var(--line);stroke-width:1}
 .body .reg{fill:var(--mute);fill-opacity:.35;stroke:transparent;stroke-width:8;pointer-events:all;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -205,19 +211,37 @@ function pdown(ev,i){
 function pmove(ev){
   if(!sw)return;
   const dx=ev.clientX-sw.x,dy=ev.clientY-sw.y;
-  if(!sw.sw&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5)sw.sw=true;
-  if(sw.sw){sw.dx=dx;sw.el.style.transform=dx<0?'translateX('+Math.max(-30,dx*.4)+'px)':''}
-  else if(Math.abs(dy)>10)sw=null;
+  if(!sw.sw&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5){sw.sw=true;sw.cell=sw.el.parentElement;sw.el.style.transition='none'}
+  if(sw.sw){
+    sw.dx=dx;
+    sw.el.style.transform='translateX('+Math.max(-64,Math.min(64,dx*.85))+'px)';
+    sw.cell.dataset.dir=dx<0?'l':'r';
+    const go=Math.abs(dx)>=70;
+    if(go&&!sw.go)buzz(10);
+    sw.go=go;sw.cell.classList.toggle('go',go);
+  }else if(Math.abs(dy)>10)sw=null;
 }
 function pup(){
   if(!sw)return;
   const s=sw;sw=null;
-  s.el.style.transform='';
-  if(s.sw){if(s.dx<=-70){adj={i:s.i};editI=null;render()}}
-  else toggleDone(s.i);
+  if(s.sw){
+    const go=Math.abs(s.dx)>=70;
+    swReset(s);
+    if(go){if(s.dx<0){adj={i:s.i};editI=null;render()}else edit(s.i)}
+  }else{
+    s.el.style.transform='';
+    toggleDone(s.i);
+  }
 }
-function pcancel(){if(sw){sw.el.style.transform='';sw=null}}
-
+function swReset(s){
+  if(s.cell){delete s.cell.dataset.dir;s.cell.classList.remove('go')}
+  s.el.style.transition='transform .15s';s.el.style.transform='';
+}
+function pcancel(){
+  if(!sw)return;
+  if(sw.sw)swReset(sw);else sw.el.style.transform='';
+  sw=null;
+}
 function edit(i){editI=i;adj=null;render()}
 function addEx(){
   db.ex.push({id:Date.now(),name:'Neue Übung',w:[20,20,20],sets:3,reps:'10-12',region:'',side:'f'});
@@ -372,16 +396,20 @@ function miniFig(e){
 }
 
 /* ---------- Training (Kacheln) ---------- */
+const IC_ATTR='width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const IC_BELL=`<svg ${IC_ATTR}><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>`;
+const IC_PEN=`<svg ${IC_ATTR}><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19l-4 1z"/><path d="M14 7l3 3"/></svg>`;
 function tileHtml(e,i){
   const done=isDone(e);
   const dots=Array.from({length:e.sets},()=>'<i class="dot"></i>').join('');
   const bw=e.w.every(w=>w===0);
   const pills=bw?'<span class="pill">Körper</span>':e.w.map(w=>`<span class="pill">${w===0?'Körper':fmt(w)}</span>`).join('');
   const sel=(editI===i||(adj&&adj.i===i))?' sel':'';
-  const body=`<div class="top">${miniFig(e)||'<span></span>'}<button class="pen" aria-label="Bearbeiten" onclick="edit(${i})">✎</button></div><div><div class="tn">${esc(e.name)}</div><div class="dots">${dots}</div><div class="pills"><span class="pill r">${esc(e.reps)}</span>${pills}</div></div>`;
+  const body=`<div class="top">${miniFig(e)||'<span></span>'}</div><div class="tn">${esc(e.name)}</div><div class="dots">${dots}</div><div class="pills"><span class="pill r">${esc(e.reps)}</span>${pills}</div>`;
   if(reorder)return `<div class="tile mv${done?' done':''}" data-i="${i}" onpointerdown="dragStart(event)" onpointermove="dragMove(event)" onpointerup="dragEnd(event)" onpointercancel="dragEnd(event)">${body}</div>`;
-  if(editI===i)return `<div class="tile${done?' done':''}${sel}" data-i="${i}">${body}</div>`;
-  return `<div class="tile tap${done?' done':''}${sel}" data-i="${i}" oncontextmenu="return false" onpointerdown="pdown(event,${i})" onpointermove="pmove(event)" onpointerup="pup(event)" onpointercancel="pcancel()">${body}</div>`;
+  const bg=`<div class="bg"><span class="icL">${IC_BELL}</span><span class="icR">${IC_PEN}</span></div>`;
+  if(editI===i)return `<div class="cell">${bg}<div class="tile${done?' done':''}${sel}" data-i="${i}">${body}</div></div>`;
+  return `<div class="cell">${bg}<div class="tile tap${done?' done':''}${sel}" data-i="${i}" oncontextmenu="return false" onpointerdown="pdown(event,${i})" onpointermove="pmove(event)" onpointerup="pup(event)" onpointercancel="pcancel()">${body}</div></div>`;
 }
 function editCard(i){
   const e=db.ex[i];
