@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Hantel</title>
+<title>Hantel +20%</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141416">
 <link rel="manifest" href="manifest.webmanifest">
@@ -74,19 +74,20 @@ svg.mini.l{height:52px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tile{background:var(--card);border-radius:12px;padding:8px;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;min-width:0;position:relative;overflow:hidden}
 .tile.tap{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.tile.mv{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline:1px dashed var(--line)}
+.tile.mv{aspect-ratio:1/1.34;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline:1px dashed var(--line)}
 .tile.done{background:#3c3419;box-shadow:inset 0 0 0 1px rgba(222,161,47,.22)}
 .tile.sel{box-shadow:inset 0 0 0 2px var(--acc)}
 .tile.drag{z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:.96}
-.tile .top{display:flex;align-items:flex-start;min-height:56px}
+.tile .top{position:relative;flex:1;min-height:0}
 .tile svg.mini{margin:0}
-.tile svg.mini.u,.tile svg.mini.l{height:56px}
-.tile .tn{font-size:11px;font-weight:700;text-transform:uppercase;line-height:1.15;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:auto}
+.tile .top svg.mini{position:absolute;left:0;top:0;height:100%;width:auto}
+.tile .tn{font-size:11px;font-weight:700;text-transform:uppercase;line-height:1.15;color:var(--ink);min-height:25px;display:flex;align-items:flex-end}
+.tile .tn span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile .dots{position:absolute;top:10px;right:9px;margin:0;flex-wrap:wrap;justify-content:flex-end;max-width:46px}
 .tile .dot{width:7px;height:7px}
 .tile .pills{gap:3px;margin-top:4px}
 .tile .pill{font-size:10px;padding:0 5px}
-.cell{position:relative;overflow:hidden;border-radius:12px;display:flex;min-width:0}
+.cell{position:relative;overflow:hidden;border-radius:12px;display:flex;min-width:0;aspect-ratio:1/1.34}
 .cell .tile{flex:1;z-index:1}
 .cell .bg{position:absolute;inset:0;background:var(--acc);display:none;align-items:center;padding:0 14px}
 .cell[data-dir="l"] .bg{display:flex;justify-content:flex-end}
@@ -405,7 +406,7 @@ function tileHtml(e,i){
   const bw=e.w.every(w=>w===0);
   const pills=bw?'<span class="pill">Körper</span>':e.w.map(w=>`<span class="pill">${w===0?'Körper':fmt(w)}</span>`).join('');
   const sel=(editI===i||(adj&&adj.i===i))?' sel':'';
-  const body=`<div class="top">${miniFig(e)||'<span></span>'}</div><div class="dots">${dots}</div><div class="tn">${esc(e.name)}</div><div class="pills"><span class="pill r">${esc(e.reps)}</span>${pills}</div>`;
+  const body=`<div class="top">${miniFig(e)||'<span></span>'}</div><div class="dots">${dots}</div><div class="tn"><span>${esc(e.name)}</span></div><div class="pills"><span class="pill r">${esc(e.reps)}</span>${pills}</div>`;
   if(reorder)return `<div class="tile mv${done?' done':''}" data-i="${i}" onpointerdown="dragStart(event)" onpointermove="dragMove(event)" onpointerup="dragEnd(event)" onpointercancel="dragEnd(event)">${body}</div>`;
   const bg=`<div class="bg"><span class="icL">${IC_BELL}</span><span class="icR">${IC_PEN}</span></div>`;
   if(editI===i)return `<div class="cell">${bg}<div class="tile${done?' done':''}${sel}" data-i="${i}">${body}</div></div>`;
